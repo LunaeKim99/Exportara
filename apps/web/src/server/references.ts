@@ -1,6 +1,6 @@
 import { parse } from "csv-parse/sync";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { Account, empty, sectors } from "@/model";
 import { sample } from "./demo";
 
@@ -26,15 +26,40 @@ function simulated(): Account[] {
   );
 }
 
-export function references(demo: boolean): Account[] {
-  if (demo) return simulated();
-  const file = resolve(process.cwd(), "../../data/seed/buyers/profiles.csv");
+const relative = join("data", "seed", "buyers", "profiles.csv");
+// Resolve from the repo root regardless of the process cwd (apps/web, the
+// monorepo root or a deploy directory). Falls back to the historical path so
+// a missing file still produces an informative error.
+function csvPath() {
+  let dir = process.cwd();
+  for (let i = 0; i < 6; i++) {
+    const candidate = join(dir, relative);
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return resolve(process.cwd(), "../../", relative);
+}
+let cache: { key: string; rows: Record<string, string>[] } | null = null;
+function csvRows(): Record<string, string>[] {
+  const file = csvPath();
+  const stat = statSync(file);
+  const key = `${file}:${stat.mtimeMs}:${stat.size}`;
+  if (cache?.key === key) return cache.rows;
   const rows: Record<string, string>[] = parse(readFileSync(file), {
     columns: true,
     bom: true,
     skip_empty_lines: true,
     trim: true,
   });
+  cache = { key, rows };
+  return rows;
+}
+
+export function references(demo: boolean): Account[] {
+  if (demo) return simulated();
+  const rows = csvRows();
   if (!rows.length) return simulated();
   return rows.map((r, i) => {
     const volume = Number(r.volume),
