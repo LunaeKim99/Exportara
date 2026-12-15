@@ -160,10 +160,10 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
   return (
     <main className="workspace">
       <aside className="rail" aria-label={en ? "Workspace" : "Ruang kerja"}>
-        <a className="rail-brand" href="/" aria-label="Exportara">
+        <div className="rail-brand">
           <Brand />
-          <span>EXPORTARA</span>
-        </a>
+          <a href="/">EXPORTARA</a>
+        </div>
         <p className="rail-section">
           {en ? "Buyer workspace" : "Ruang kerja UMKM"}
         </p>

@@ -56,7 +56,9 @@ export default function UmkmSummary({
   const p = state.me.profile!;
   const sector = sectors.find((s) => s.id === p.sector);
   const Icon = sectorIcon[p.sector as keyof typeof sectorIcon] ?? Package;
-  const compare = matcher(state.members.map((x) => x.profile!));
+  const compare = matcher(
+    state.members.filter((x) => x.profile).map((x) => x.profile!),
+  );
   const matches = state.members
     .filter((x) => x.role !== state.me.role && x.profile)
     .map((account) => ({
@@ -94,7 +96,9 @@ export default function UmkmSummary({
           <h2>
             {ready.total >= 80
               ? "Hampir siap menjual ke luar negeri."
-              : "Tiga langkah lagi menuju siap ekspor."}
+              : ready.missing.length === 1
+                ? "Satu langkah lagi menuju siap ekspor."
+                : `${ready.missing.length} langkah lagi menuju siap ekspor.`}
           </h2>
           <p>
             Skor dihitung dari daftar kesiapan profilmu:{" "}
