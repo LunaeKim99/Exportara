@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowLeftRight, RefreshCw, LogOut } from "lucide-react";
+import { ArrowRight, ArrowLeftRight, LogOut, RefreshCw } from "lucide-react";
 import { readiness } from "@exportara/matching";
 import {
   chatConsult,
@@ -20,6 +20,8 @@ import Offers from "./Offers";
 import Guide from "./Guide";
 import Markets from "./Markets";
 import Consultations from "./Consultations";
+import UmkmSummary from "./UmkmSummary";
+
 const tabs = {
   umkm: [
     ["", "Ringkasan"],
@@ -40,6 +42,28 @@ const tabs = {
     ["chat", "Consultations"],
   ],
 };
+
+const subtitles: Record<Role, Record<string, string>> = {
+  umkm: {
+    "": "Kelola profil, pembeli dan penawaran ekspor.",
+    kesiapan: "Lengkapi data produk dan hitung estimasi FOB.",
+    pembeli: "Pembeli yang cocok dengan produkmu.",
+    penawaran: "Penawaran yang kamu kirim.",
+    dokumen: "Dokumen ekspor siap cetak.",
+    pasar: "Data pasar dan kebutuhan pembeli.",
+    chat: "Diskusi dengan pembeli.",
+  },
+  buyer: {
+    "": "Your sourcing workspace.",
+    brief: "Your company and sourcing brief.",
+    suppliers: "Suppliers matched to your brief.",
+    proposals: "Incoming proposals.",
+    samples: "Requested samples.",
+    account: "Account details.",
+    chat: "Consultations with suppliers.",
+  },
+};
+
 export default function Workspace({ role, tab }: { role: Role; tab: string }) {
   const en = role === "buyer",
     base = destination(role);
@@ -115,6 +139,9 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
         (x) => x.id === new URLSearchParams(location.search).get("sector"),
       )?.id
     : undefined;
+  const attention = state
+    ? state.offers.filter((o) => o.status !== "Declined").length
+    : 0;
   const setup = (
     <div className="surface">
       <h2>{en ? "What are you looking for?" : "Apa produkmu?"}</h2>
@@ -129,18 +156,59 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
       </a>
     </div>
   );
+  const page = items[index]?.[1] || "404";
   return (
     <main className="workspace">
-      <header>
-        <div className="frame">
-          <div className="between">
-            <div className="flex gap-3 items-center">
-              <Brand />
-              <a href="/" className="font-bold">
-                EXPORTARA
-              </a>
+      <aside className="rail" aria-label={en ? "Workspace" : "Ruang kerja"}>
+        <a className="rail-brand" href="/" aria-label="Exportara">
+          <Brand />
+          <span>EXPORTARA</span>
+        </a>
+        <p className="rail-section">
+          {en ? "Buyer workspace" : "Ruang kerja UMKM"}
+        </p>
+        <nav className="rail-nav" aria-label={en ? "Sections" : "Menu"}>
+          {items.map(([id, name], i) => (
+            <a
+              key={id}
+              aria-current={tab === id ? "page" : undefined}
+              href={href(i)}
+            >
+              <span>{name}</span>
+              {id === (en ? "proposals" : "penawaran") && attention > 0 && (
+                <b className="rail-count">{attention}</b>
+              )}
+            </a>
+          ))}
+        </nav>
+        <div className="rail-foot">
+          <div className="identity">
+            <span className="avatar" aria-hidden="true">
+              {(state?.me.name ?? "")
+                .split(/\s+/)
+                .map((w) => w[0])
+                .slice(0, 2)
+                .join("")
+                .toUpperCase() || "EX"}
+            </span>
+            <div>
+              <strong>{state?.me.name ?? "Exportara"}</strong>
+              <small>
+                {en ? "Buyer / Importer" : "UMKM / Eksportir"}
+                {state?.demo && (en ? " · Sample" : " · Simulasi")}
+              </small>
             </div>
-            <div className="flex items-center gap-4">
+          </div>
+        </div>
+      </aside>
+      <div className="workspace-main">
+        <header className="ws-head">
+          <div className="between ws-top">
+            <p className="breadcrumb">
+              <a href="/">Workspace</a> <span aria-hidden="true">/</span>{" "}
+              <span>{page}</span>
+            </p>
+            <div className="ws-utils">
               {state?.demo && (
                 <button
                   className="swap"
@@ -151,6 +219,7 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
                 </button>
               )}
               <button
+                className="icon-btn"
                 aria-label={en ? "Log out" : "Keluar"}
                 onClick={() => submit({ action: "logout" }, "/")}
                 disabled={busy || !state}
@@ -159,202 +228,172 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
               </button>
             </div>
           </div>
-          <div className="mt-10 mb-3">
-            {state?.me.name}{" "}
-            {state?.demo && (en ? "· Sample workspace" : "· Simulasi")}
+          <div className="ws-title">
+            <h1>{page}</h1>
+            <p>{subtitles[role][tab] ?? ""}</p>
           </div>
-          <h1>{items[index]?.[1] || "404"}</h1>
-        </div>
-      </header>
-      <div className="frame">
-        <nav className="tabs">
-          {items.map(([id, name], i) => (
-            <a
-              key={id}
-              aria-current={tab === id ? "page" : undefined}
-              href={href(i)}
-            >
-              {name}
-            </a>
-          ))}
-        </nav>
-        {error && (
-          <p role="alert">
-            {error}{" "}
-            <button aria-label="Reload" onClick={() => location.reload()}>
-              <RefreshCw />
-            </button>
-          </p>
-        )}
-        {!state && !error && (
-          <div className="surface">{en ? "Loading…" : "Memuat data…"}</div>
-        )}
-        {state && (
-          <>
-            {state.referenceError && (
-              <p role="alert">
-                {en
-                  ? "Check the reference CSV file."
-                  : "Periksa format CSV profil referensi."}
-              </p>
-            )}
-            {index === 0 &&
-              (profile ? (
-                <div className="overview surface">
-                  <img
-                    src={sectors.find((s) => s.id === profile.sector)!.image}
-                    alt=""
-                  />
-                  <div>
-                    <div className="eyebrow">
-                      {en ? "Your brief" : "Profil produk"}
+        </header>
+        <div className="ws-body">
+          {error && (
+            <p role="alert">
+              {error}{" "}
+              <button aria-label="Reload" onClick={() => location.reload()}>
+                <RefreshCw />
+              </button>
+            </p>
+          )}
+          {!state && !error && (
+            <div className="surface" aria-busy="true">
+              <div className="skeleton" aria-hidden="true">
+                <span style={{ width: "45%" }} />
+                <span style={{ width: "85%" }} />
+                <span style={{ width: "70%" }} />
+              </div>
+            </div>
+          )}
+          {state && (
+            <>
+              {state.referenceError && (
+                <p role="alert">
+                  {en
+                    ? "Check the reference CSV file."
+                    : "Periksa format CSV profil referensi."}
+                </p>
+              )}
+              {index === 0 &&
+                (profile ? (
+                  en ? (
+                    <div className="overview surface">
+                      <img
+                        src={
+                          sectors.find((s) => s.id === profile.sector)!.image
+                        }
+                        alt=""
+                      />
+                      <div>
+                        <div className="eyebrow">Your brief</div>
+                        <h2>{profile.product}</h2>
+                        <p>
+                          {profile.volume} {profile.unit} · USD {profile.price}–
+                          {profile.maxPrice} / {profile.unit}
+                        </p>
+                        <a className="underline" href={href(1)}>
+                          Edit brief
+                        </a>
+                        <p>
+                          <a className="btn" href={href(2)}>
+                            Find suppliers <ArrowRight />
+                          </a>
+                        </p>
+                        <a href={href(3)} className="underline">
+                          {items[3][1]} ({state.offers.length})
+                        </a>
+                      </div>
                     </div>
-                    <h2>{profile.product}</h2>
-                    <p>
-                      {profile.volume} {profile.unit} · USD {profile.price}
-                      {en ? "–" + profile.maxPrice : ""} / {profile.unit}
-                    </p>
-                    {!en && ready && (
-                      <>
-                        <div className="flex gap-4 items-center">
-                          <svg
-                            viewBox="0 0 100 60"
-                            width="105"
-                            height="64"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M6 53 A44 44 0 0 1 94 53"
-                              fill="none"
-                              stroke="var(--blue-light)"
-                              strokeWidth="10"
-                            />
-                            <path
-                              d="M6 53 A44 44 0 0 1 94 53"
-                              fill="none"
-                              stroke="var(--navy)"
-                              strokeWidth="10"
-                              pathLength="100"
-                              strokeDasharray={ready.total + " 100"}
-                            />
-                          </svg>
-                          <h3>Kesiapan {ready.total}%</h3>
-                        </div>
-                        <ul>
-                          {ready.missing.map((q) => (
-                            <li key={q}>{q}</li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    <a className="underline" href={href(1)}>
-                      {en ? "Edit brief" : "Edit profil"}
-                    </a>
-                    <p>
-                      <a className="btn" href={href(2)}>
-                        {en ? "Find suppliers" : "Temukan pembeli"}
-                        <ArrowRight />
-                      </a>
-                    </p>
-                    <a href={href(3)} className="underline">
-                      {items[3][1]} ({state.offers.length})
+                  ) : (
+                    <UmkmSummary
+                      state={state}
+                      ready={ready!}
+                      href={href}
+                      consult={consult}
+                      busy={busy}
+                    />
+                  )
+                ) : (
+                  setup
+                ))}
+              {index === 1 && (
+                <Profile
+                  busy={busy}
+                  state={state}
+                  sector={target}
+                  save={(data) => submit(data, base)}
+                />
+              )}
+              {index === 2 &&
+                (profile ? (
+                  <Matches
+                    state={state}
+                    send={(data) => submit(data, href(3))}
+                    consult={consult}
+                    busy={busy}
+                    error={error}
+                  />
+                ) : (
+                  setup
+                ))}
+              {(index === 3 || (index === 4 && en)) && (
+                <Offers
+                  key={state.me.id}
+                  state={state}
+                  samples={index === 4}
+                  reply={(data) => submit(data, href(3))}
+                  busy={busy}
+                />
+              )}
+              {index === 4 &&
+                !en &&
+                (profile ? (
+                  <Documents p={profile} company={state.me.name} />
+                ) : (
+                  setup
+                ))}
+              {index === 5 &&
+                (en ? (
+                  <div className="surface">
+                    <h2>{state.me.name}</h2>
+                    <p>Buyer / Importer · {profile?.country}</p>
+                    <a href={href(1)} className="btn">
+                      Update brief <ArrowRight />
                     </a>
                   </div>
-                </div>
-              ) : (
-                setup
-              ))}
-            {index === 1 && (
-              <Profile
-                busy={busy}
-                state={state}
-                sector={target}
-                save={(data) => submit(data, base)}
-              />
-            )}
-            {index === 2 &&
-              (profile ? (
-                <Matches
-                  state={state}
-                  send={(data) => submit(data, href(3))}
-                  consult={consult}
-                  busy={busy}
-                  error={error}
-                />
-              ) : (
-                setup
-              ))}
-            {(index === 3 || (index === 4 && en)) && (
-              <Offers
-                key={state.me.id}
-                state={state}
-                samples={index === 4}
-                reply={(data) => submit(data, href(3))}
-                busy={busy}
-              />
-            )}
-            {index === 4 &&
-              !en &&
-              (profile ? (
-                <Documents p={profile} company={state.me.name} />
-              ) : (
-                setup
-              ))}
-            {index === 5 &&
-              (en ? (
-                <div className="surface">
-                  <h2>{state.me.name}</h2>
-                  <p>Buyer / Importer · {profile?.country}</p>
-                  <a href={href(1)} className="btn">
-                    Update brief <ArrowRight />
-                  </a>
-                </div>
-              ) : (
-                <Markets state={state} />
-              ))}
-            {index === 6 && <Consultations state={state} />}
-            {!en && (index === 0 || index === 5) && <Guide />}
-            {!state.demo && index === (en ? 5 : 0) && (
-              <details className="surface">
-                <summary>{en ? "Delete account" : "Hapus akun"}</summary>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (
-                      confirm(
-                        en
-                          ? "Permanently remove your account and all related proposals for both parties?"
-                          : "Hapus permanen akun dan semua penawaran terkait dari kedua pihak?",
+                ) : (
+                  <Markets state={state} />
+                ))}
+              {index === 6 && <Consultations state={state} />}
+              {!en && (index === 0 || index === 5) && <Guide />}
+              {!state.demo && index === (en ? 5 : 0) && (
+                <details className="surface">
+                  <summary>{en ? "Delete account" : "Hapus akun"}</summary>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (
+                        confirm(
+                          en
+                            ? "Permanently remove your account and all related proposals for both parties?"
+                            : "Hapus permanen akun dan semua penawaran terkait dari kedua pihak?",
+                        )
                       )
-                    )
-                      submit(
-                        {
-                          action: "erase",
-                          password: new FormData(e.currentTarget).get(
-                            "password",
-                          ),
-                        },
-                        "/",
-                      );
-                  }}
-                >
-                  <label>
-                    {en ? "Password" : "Kata sandi"}
-                    <input
-                      required
-                      name="password"
-                      type="password"
-                      autoComplete="current-password"
-                    />
-                  </label>
-                  <button disabled={busy} className="btn dark">
-                    {en ? "Delete permanently" : "Hapus permanen"}
-                  </button>
-                </form>
-              </details>
-            )}
-          </>
-        )}
+                        submit(
+                          {
+                            action: "erase",
+                            password: new FormData(e.currentTarget).get(
+                              "password",
+                            ),
+                          },
+                          "/",
+                        );
+                    }}
+                  >
+                    <label>
+                      {en ? "Password" : "Kata sandi"}
+                      <input
+                        required
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                      />
+                    </label>
+                    <button disabled={busy} className="btn dark">
+                      {en ? "Delete permanently" : "Hapus permanen"}
+                    </button>
+                  </form>
+                </details>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </main>
   );
