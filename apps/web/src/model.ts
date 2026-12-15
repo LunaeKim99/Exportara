@@ -44,6 +44,7 @@ export const details = [
   [],
 ];
 export function questions(id: string) {
+  const index = sectors.findIndex((s) => s.id === id);
   return [
     "Periksa dokumen usaha dan pajak",
     "Konfirmasi kode HS produk",
@@ -51,7 +52,7 @@ export function questions(id: string) {
     "Hitung harga FOB",
     "Siapkan kemasan ekspor",
     "Siapkan label berbahasa Inggris",
-    ...details[sectors.findIndex((s) => s.id === id)],
+    ...(index === -1 ? [] : details[index]),
   ];
 }
 export type Role = "umkm" | "buyer";
