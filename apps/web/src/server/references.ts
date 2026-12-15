@@ -4,25 +4,30 @@ import { resolve } from "node:path";
 import { Account, empty, sectors } from "@/model";
 import { sample } from "./demo";
 
+// Clearly labelled simulation used for demo mode, and as the fallback when the
+// curated live CSV has no buyer rows yet. Never presented as real buyer data.
+function simulated(): Account[] {
+  return sectors.flatMap(({ id }) =>
+    ["Singapore", "Australia", "Germany", "Canada"].map((country, i) => ({
+      id: "ref-" + id + i,
+      name: "Simulasi · " + country,
+      role: "buyer" as const,
+      updated: "",
+      source: "simulasi",
+      profile: {
+        ...sample(id, true),
+        country,
+        volume: [160, 200, 320, 240][i],
+        price: 3,
+        maxPrice: [7, 5, 4, 6][i],
+        certifications: i === 3 ? "ISO 9001" : "",
+      },
+    })),
+  );
+}
+
 export function references(demo: boolean): Account[] {
-  if (demo)
-    return sectors.flatMap(({ id }) =>
-      ["Singapore", "Australia", "Germany", "Canada"].map((country, i) => ({
-        id: "ref-" + id + i,
-        name: "Simulasi · " + country,
-        role: "buyer" as const,
-        updated: "",
-        source: "simulasi",
-        profile: {
-          ...sample(id, true),
-          country,
-          volume: [160, 200, 320, 240][i],
-          price: 3,
-          maxPrice: [7, 5, 4, 6][i],
-          certifications: i === 3 ? "ISO 9001" : "",
-        },
-      })),
-    );
+  if (demo) return simulated();
   const file = resolve(process.cwd(), "../../data/seed/buyers/profiles.csv");
   const rows: Record<string, string>[] = parse(readFileSync(file), {
     columns: true,
@@ -30,6 +35,7 @@ export function references(demo: boolean): Account[] {
     skip_empty_lines: true,
     trim: true,
   });
+  if (!rows.length) return simulated();
   return rows.map((r, i) => {
     const volume = Number(r.volume),
       price = Number(r.price),

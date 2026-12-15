@@ -38,8 +38,17 @@ export default function Matches({
   const labels = buyer
     ? ["HS code", "Description", "Capacity", "Certificates", "FOB price"]
     : ["Kode HS", "Deskripsi", "Kapasitas", "Sertifikasi", "Harga FOB"];
+  const simulated =
+    !state.demo && members.some((x) => x.source === "simulasi");
   return (
     <>
+      {simulated && (
+        <div className="surface" role="note">
+          {buyer
+            ? "No verified supplier profiles are loaded yet, so the list below is clearly labelled simulation data for the demo."
+            : "Data pembeli terverifikasi belum tersedia, jadi daftar di bawah adalah data simulasi yang diberi label jelas untuk demo."}
+        </div>
+      )}
       {!matches.length && (
         <div className="surface">
           {buyer
