@@ -662,7 +662,7 @@ SQLite digunakan secara otomatis. PostgreSQL dan Ollama bersifat opsional.
 Untuk menyiapkan salinan baru, jalankan di Git Bash atau terminal:
 
 ```bash
-git clone https://github.com/muhammadfariddd/Exportara.git
+git clone https://github.com/LunaeKim99/Exportara.git
 cd Exportara
 node -v
 ```
