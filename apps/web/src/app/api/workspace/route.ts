@@ -299,7 +299,6 @@ async function handle(r: NextRequest) {
         );
         if (
           !buyer?.profile ||
-          buyer.profile.sector !== me.profile.sector ||
           me.updated !== body.version ||
           buyer.updated !== body.buyerVersion
         )

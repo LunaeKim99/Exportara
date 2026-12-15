@@ -62,7 +62,7 @@ Tabel ini adalah **baseline** yang harus diketahui tim dashboard sebelum menamba
 | Profil produk 8 sektor | ✅ | Satu profil aktif per akun: sektor, HS 6 digit, satuan kg/pcs/m/L, kapasitas, rentang harga FOB, sertifikasi, pelabuhan, deskripsi | Satu akun = satu produk; belum multi-produk/katalog |
 | Cek kesiapan adaptif | ✅ | 6 pertanyaan universal + 2–3 pertanyaan khusus sektor, skor proporsi, daftar kekurangan | Belum ada skor per aspek, prioritas perbaikan, atau simpan riwayat skor |
 | Mini-kalkulator FOB | ✅ | Form: HPP, kemasan, biaya kirim, jumlah, margin, kurs → FOB USD/unit | Belum ada simulasi CIF/ongkir internasional, kurs live, atau perbandingan skenario |
-| Pencocokan 5 komponen | 🟡 | Rumus & bobot sesuai konsep, TF-IDF, rincian poin, sertifikat kurang, perbandingan baris | Kandidat **difilter hanya sektor yang sama**; belum ada riwayat `match_runs`; dataset referensi masih simulasi |
+| Pencocokan 5 komponen | 🟡 | Rumus & bobot sesuai konsep, TF-IDF, rincian poin, sertifikat kurang, perbandingan baris, kandidat lintas sektor dengan badge sektor berbeda | Belum ada riwayat `match_runs`; dataset referensi masih simulasi |
 | Penawaran closed-loop | ✅ | Kirim penawaran + snapshot spesifikasi, status, catatan buyer, polling 10 detik | Belum ada notifikasi/email, thread negosiasi, lampiran file nyata |
 | Pusat dokumen | 🟡 | Spec sheet & draf proforma invoice berbahasa Inggris, cetak → Simpan PDF | Belum ada PDF server-side, nomor dokumen, arsip dokumen, atau checklist kelengkapan |
 | Portal buyer | ✅ | Buyer brief, rekomendasi pemasok, incoming proposals, samples, akun | Belum ada brief tersimpan ganda, filter lanjutan, atau riwayat pencarian |
@@ -73,7 +73,7 @@ Tabel ini adalah **baseline** yang harus diketahui tim dashboard sebelum menamba
 
 ### 2.1 Keputusan arsitektur yang perlu dikonfirmasi tim
 
-1. **Filter sektor pada pencocokan harus dihapus.** Saat ini kandidat difilter `x.profile.sector === p.sector`, sehingga skor 0 karena HS berbeda tidak pernah tampil. Konsep meminta peringkat dari seluruh dataset dengan penjelasan kekurangan. Hapus filter, biarkan skor dan alasan yang menyaring, lalu ukur dampaknya pada precision@3.
+1. **Filter sektor pada pencocokan sudah dihapus.** Sebelumnya kandidat difilter `x.profile.sector === p.sector`, sehingga skor 0 karena HS berbeda tidak pernah tampil. Sekarang seluruh dataset diperingkatkan dan kandidat lintas sektor diberi badge "sektor berbeda"; skor dan alasan komponen yang menyaring. Precision@3 perlu diukur ulang setelah perubahan ini.
 2. **Asisten tidak boleh menjadi chatbot umum.** Ia harus menerima konteks dari server (profil, skor, HS, buyer terpilih) dan mengembalikan sumber. Jika tidak ada sumber, jawab "di luar panduan".
 3. **Data pasar tidak boleh ditambah tanpa sumber.** Ringkasan otomatis hanya boleh memparafrasekan angka yang sudah tersimpan. Tarif dan syarat negara baru ditampilkan setelah `tariff_data`/`market_requirements` diisi dari sumber resmi.
 4. **Dokumen bukan jaminan kepatuhan.** Checklist dokumen, jika ditambahkan, adalah panduan persiapan. Jangan menulis "lolos bea cukai" atau "dijamin diterima".
@@ -570,7 +570,7 @@ Tambahan: tanpa scraping, tanpa klaim kemitraan, tidak ada data pribadi sensitif
 - [ ] Semua aksi tulis punya validasi server dan pesan error yang bisa ditindaklanjuti.
 - [ ] Tidak ada skor tanpa rincian; tidak ada data pasar tanpa sumber/tanggal.
 - [ ] Asisten menampilkan sumber dan menjawab "di luar panduan" jika tidak ada dasar.
-- [ ] Pencocokan tidak memfilter sektor; alasan komponen 0 terlihat.
+- [x] Pencocokan tidak memfilter sektor; alasan komponen 0 terlihat.
 - [ ] State kosong, memuat, dan gagal sudah diperiksa di 360 px dan desktop.
 - [ ] Snapshot penawaran tidak berubah saat profil diedit.
 - [ ] `npm test` dan `npm run build` lulus.

@@ -25,7 +25,7 @@ export default function Matches({
   }>();
   const compare = matcher(members.map((x) => x.profile!));
   const matches = members
-    .filter((x) => x.role !== me.role && x.profile!.sector === p.sector)
+    .filter((x) => x.role !== me.role)
     .map((account) => {
       const s = buyer ? account.profile! : p,
         b = buyer ? p : account.profile!;
@@ -52,8 +52,8 @@ export default function Matches({
       {!matches.length && (
         <div className="surface">
           {buyer
-            ? "No supplier has listed a product in this sector yet."
-            : "Belum ada pembeli terdaftar dengan kebutuhan di sektor ini."}
+            ? "No supplier has listed a product yet."
+            : "Belum ada pembeli terdaftar."}
         </div>
       )}
       {matches.map(({ account, total, points, missing, s, b }) => (
@@ -78,6 +78,11 @@ export default function Matches({
             </strong>
           </div>
           <h3>{account.profile!.product}</h3>
+          {account.profile!.sector !== p.sector && (
+            <p className="eyebrow">
+              {buyer ? "Different sector" : "Sektor berbeda"}
+            </p>
+          )}
           <p>{account.profile!.description}</p>
           <div className="breakdown">
             {points.map((x, i) => (
