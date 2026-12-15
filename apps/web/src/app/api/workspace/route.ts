@@ -263,6 +263,16 @@ async function handle(r: NextRequest) {
         )
           throw new Problem("Kata sandi salah / Incorrect password");
         await q("DELETE FROM offers WHERE buyer=? OR seller=?", me.id, me.id);
+        await q(
+          "DELETE FROM chat_messages WHERE room IN (SELECT id FROM chat_rooms WHERE buyer=? OR supplier=?)",
+          me.id,
+          me.id,
+        );
+        await q(
+          "DELETE FROM chat_rooms WHERE buyer=? OR supplier=?",
+          me.id,
+          me.id,
+        );
         await q("DELETE FROM sessions WHERE account=?", me.id);
         await q("DELETE FROM accounts WHERE id=?", me.id);
         ok.cookies.delete("session");

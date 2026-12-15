@@ -77,6 +77,32 @@ export interface Proposal {
   feedback: string;
   created: string;
 }
+export interface ChatCounterpart {
+  id: string;
+  name: string;
+  role: Role;
+  simulated: boolean;
+}
+export interface ChatRoom {
+  id: string;
+  counterpart: ChatCounterpart;
+  updated: string;
+  unread: number;
+  last: string;
+}
+export interface ChatMessage {
+  id: string;
+  sender: string;
+  role: Role;
+  body: string;
+  created: string;
+  simulated: boolean;
+}
+export interface ChatDetail {
+  room: ChatRoom;
+  messages: ChatMessage[];
+  serverTime: string;
+}
 export interface State {
   referenceError?: boolean;
   me: Account;
@@ -117,6 +143,28 @@ export async function request(body?: object) {
   if (!res.ok) throw Error(result.error);
   return result;
 }
+async function chatFetch<T>(body?: object, search = ""): Promise<T> {
+  const res = await fetch(
+    "/api/chat" + search,
+    body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : { cache: "no-store" },
+  );
+  const result = await res.json();
+  if (!res.ok) throw Error(result.error);
+  return result as T;
+}
+export const chatRooms = () => chatFetch<{ rooms: ChatRoom[] }>();
+export const chatRoom = (id: string) =>
+  chatFetch<ChatDetail>(undefined, "?room=" + encodeURIComponent(id));
+export const chatConsult = (counterpart: string) =>
+  chatFetch<{ room: string }>({ action: "consult", counterpart });
+export const chatSend = (room: string, body: string) =>
+  chatFetch<ChatDetail>({ action: "message", room, body });
 export async function demo(role: Role, sector?: string) {
   try {
     await request({ action: "demo", role, sector });
