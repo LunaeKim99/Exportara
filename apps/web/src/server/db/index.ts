@@ -16,6 +16,18 @@ CREATE TABLE IF NOT EXISTS offers(
  id TEXT PRIMARY KEY, seller TEXT NOT NULL REFERENCES accounts(id),
  buyer TEXT NOT NULL REFERENCES accounts(id), payload TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS chat_rooms(
+ id TEXT PRIMARY KEY, buyer TEXT NOT NULL, supplier TEXT NOT NULL,
+ created TEXT NOT NULL, updated TEXT NOT NULL,
+ UNIQUE(buyer, supplier)
+);
+CREATE TABLE IF NOT EXISTS chat_messages(
+ id TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES chat_rooms(id),
+ sender TEXT NOT NULL, role TEXT NOT NULL, body TEXT NOT NULL,
+ created TEXT NOT NULL, read_at TEXT NOT NULL DEFAULT '',
+ simulated TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS chat_messages_room ON chat_messages(room, created);
 `;
 type Row = Record<string, string>;
 export type Query = (sql: string, ...params: string[]) => Promise<Row[]>;
