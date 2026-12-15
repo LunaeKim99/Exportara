@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ArrowLeftRight, RefreshCw, LogOut } from "lucide-react";
 import { readiness } from "@exportara/matching";
 import {
+  chatConsult,
   request,
   State,
   sectors,
@@ -18,6 +19,7 @@ import Documents from "./Documents";
 import Offers from "./Offers";
 import Guide from "./Guide";
 import Markets from "./Markets";
+import Consultations from "./Consultations";
 const tabs = {
   umkm: [
     ["", "Ringkasan"],
@@ -26,6 +28,7 @@ const tabs = {
     ["penawaran", "Penawaran"],
     ["dokumen", "Dokumen"],
     ["pasar", "Pasar"],
+    ["chat", "Konsultasi"],
   ],
   buyer: [
     ["", "Overview"],
@@ -34,6 +37,7 @@ const tabs = {
     ["proposals", "Incoming proposals"],
     ["samples", "Samples"],
     ["account", "Account"],
+    ["chat", "Consultations"],
   ],
 };
 export default function Workspace({ role, tab }: { role: Role; tab: string }) {
@@ -82,6 +86,17 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
       clearInterval(timer);
     };
   }, [index, role, en]);
+  async function consult(id: string) {
+    setBusy(true);
+    setError("");
+    try {
+      const { room } = await chatConsult(id);
+      location.assign(base + "/chat?room=" + encodeURIComponent(room));
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
   async function submit(data: object, to: string) {
     setBusy(true);
     setError("");
@@ -262,6 +277,7 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
                 <Matches
                   state={state}
                   send={(data) => submit(data, href(3))}
+                  consult={consult}
                   busy={busy}
                   error={error}
                 />
@@ -296,6 +312,7 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
               ) : (
                 <Markets state={state} />
               ))}
+            {index === 6 && <Consultations state={state} />}
             {!en && (index === 0 || index === 5) && <Guide />}
             {!state.demo && index === (en ? 5 : 0) && (
               <details className="surface">

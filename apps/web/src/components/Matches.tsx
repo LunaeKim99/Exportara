@@ -7,11 +7,13 @@ import { ArrowRight, X } from "lucide-react";
 export default function Matches({
   state,
   send,
+  consult,
   busy,
   error,
 }: {
   state: State;
   send: (data: object) => void;
+  consult: (id: string) => void;
   busy: boolean;
   error: string;
 }) {
@@ -147,17 +149,27 @@ export default function Matches({
               )}
             </p>
           )}
-          {!buyer && !account.source && (
+          <div className="flex flex-wrap gap-3 mt-4">
             <button
               className="btn"
-              onClick={() => {
-                setSelected({ recipient: account, id: crypto.randomUUID() });
-                panel.current!.showModal();
-              }}
+              disabled={busy}
+              onClick={() => consult(account.id)}
             >
-              Ajukan penawaran <ArrowRight />
+              {buyer ? "Consult" : "Konsultasi"} <ArrowRight />
             </button>
-          )}
+            {!buyer && !account.source && (
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => {
+                  setSelected({ recipient: account, id: crypto.randomUUID() });
+                  panel.current!.showModal();
+                }}
+              >
+                Ajukan penawaran <ArrowRight />
+              </button>
+            )}
+          </div>
         </article>
       ))}
       <dialog className="offerbox" ref={panel}>
