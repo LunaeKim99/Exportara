@@ -46,6 +46,10 @@ async function runViewTransition(
   back: boolean,
   navigate: () => void,
 ) {
+  if (typeof document.startViewTransition !== "function") {
+    navigate();
+    return;
+  }
   if (transitionRunning) return;
   transitionRunning = true;
 
@@ -164,6 +168,9 @@ export default function GalleryTransitions() {
       const back = link.dataset.galleryDirection === "back";
       const href = back ? "/galeri" : `/galeri/${slug}`;
       if (href === normalizePath(location.pathname)) return;
+
+      // Without View Transitions, let the browser navigate the link normally.
+      if (typeof document.startViewTransition !== "function") return;
 
       event.preventDefault();
       await runViewTransition(slug, back, () => {
