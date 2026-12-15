@@ -105,7 +105,9 @@ async function handle(r: NextRequest) {
     const cookie = {
       httpOnly: true,
       sameSite: "lax" as const,
-      secure: r.nextUrl.protocol === "https:",
+      secure:
+        r.nextUrl.protocol === "https:" ||
+        r.headers.get("x-forwarded-proto") === "https",
       path: "/",
       maxAge: 86400 * 7,
     };
