@@ -8,6 +8,24 @@
   --text-muted: #485e6b;
   --border: #cbd6e0;
 
+  /* Warm neutrals and soft tints added by the workspace redesign.
+     The original brand values above are kept unchanged. */
+  --border-warm: #e6e3d9;
+  --surface-warm: #f4f0e6;
+  --surface-blue-soft: #edf3f7;
+  --yellow-soft: #fff3de;
+  --faint: #8a9aa4;
+  --sage: #2f6b4f;
+  --soft-sage: #e7f0e9;
+  --rose: #a24b3a;
+  --soft-rose: #f8e8e3;
+
+  /* Semantic aliases: one name per role, reused by every screen. */
+  --score-track: var(--blue-light);
+  --score-arc: var(--navy);
+  --chat-in: var(--surface-blue-soft);
+  --chat-out: var(--yellow-soft);
+
   --background: var(--paper);
   --foreground: var(--navy);
   --action-bg: var(--yellow);

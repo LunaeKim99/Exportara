@@ -4,6 +4,7 @@ import "@fontsource-variable/newsreader/standard.css";
 import "@/styles/tokens.css";
 import "@/styles/site.css";
 import "@/styles/workspace.css";
+import "@/styles/redesign.css";
 export const metadata: Metadata = {
   title: "EXPORTARA · Kesiapan ekspor UMKM",
   description:
