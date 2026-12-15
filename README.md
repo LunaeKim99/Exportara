@@ -64,12 +64,13 @@ Tabel ini adalah **baseline** yang harus diketahui tim dashboard sebelum menamba
 | Mini-kalkulator FOB | ✅ | Form: HPP, kemasan, biaya kirim, jumlah, margin, kurs → FOB USD/unit | Belum ada simulasi CIF/ongkir internasional, kurs live, atau perbandingan skenario |
 | Pencocokan 5 komponen | 🟡 | Rumus & bobot sesuai konsep, TF-IDF, rincian poin, sertifikat kurang, perbandingan baris, kandidat lintas sektor dengan badge sektor berbeda | Belum ada riwayat `match_runs`; dataset referensi masih simulasi |
 | Penawaran closed-loop | ✅ | Kirim penawaran + snapshot spesifikasi, status, catatan buyer, polling 10 detik | Belum ada notifikasi/email, thread negosiasi, lampiran file nyata |
+| Konsultasi (chat) | ✅ | Ruang chat buyer ↔ UMKM, polling 3 detik, penanda belum dibaca, balasan simulasi berlabel untuk kontak referensi tanpa akun | Belum ada notifikasi/email, lampiran, atau websocket |
 | Pusat dokumen | 🟡 | Spec sheet & draf proforma invoice berbahasa Inggris, cetak → Simpan PDF | Belum ada PDF server-side, nomor dokumen, arsip dokumen, atau checklist kelengkapan |
 | Portal buyer | ✅ | Buyer brief, rekomendasi pemasok, incoming proposals, samples, akun | Belum ada brief tersimpan ganda, filter lanjutan, atau riwayat pencarian |
 | Intelijen pasar | ✅ | 8 kode HS × 5 tujuan terbesar, nilai ekspor 2024, sumber & tanggal | Belum ada ringkasan otomatis, tarif, atau syarat per negara |
 | Asisten ekspor (chatbot) | 🟡 | Korpus terkurasi, jawaban "di luar panduan", rate limit, Ollama opsional untuk memilih topik | Belum memakai konteks profil, belum ada kutipan sumber per jawaban, belum ada log `ai_requests` |
 | Galeri ekspor | ✅ | 9 aktivitas ekspor ID/EN sebagai konten publik | Tidak ada di dokumen konsep; pertahankan sebagai pendukung narasi, bukan fitur inti |
-| Model data | 🟡 | 3 tabel: `accounts`, `sessions`, `offers`; profil & snapshot disimpan sebagai JSON | Target konsep 14 tabel; `readiness_scores`, `match_runs`, `eval_runs`, `market_requirements`, `tariff_data`, `generated_documents` belum ada |
+| Model data | 🟡 | 5 tabel: `accounts`, `sessions`, `offers`, `chat_rooms`, `chat_messages`; profil & snapshot disimpan sebagai JSON | Target konsep 14 tabel; `readiness_scores`, `match_runs`, `eval_runs`, `market_requirements`, `tariff_data`, `generated_documents` belum ada |
 
 ### 2.1 Keputusan arsitektur yang perlu dikonfirmasi tim
 
@@ -260,7 +261,9 @@ Aturan transisi yang harus dijaga di server:
 | `/buyer/proposals` | Buyer | Incoming proposals |
 | `/buyer/samples` | Buyer | Sample requested |
 | `/buyer/account` | Buyer | Akun |
+| `/dashboard/chat`, `/buyer/chat` | UMKM & Buyer | Ruang konsultasi (chat) dengan polling |
 | `GET/POST /api/workspace` | semua | Satu endpoint untuk baca state & semua aksi tulis |
+| `GET/POST /api/chat` | sesi aktif | Daftar ruang, isi ruang, buat ruang konsultasi, kirim pesan |
 | `POST /api/assistant` | sesi aktif | Tanya jawab kontekstual + sumber |
 
 Navigasi harus **selalu mencerminkan peran**. Jika akun UMKM membuka `/buyer/*` (atau sebaliknya), arahkan ke tujuan yang benar, jangan tampilkan data lintas peran.
@@ -407,6 +410,8 @@ Validasi server: pengirim harus UMKM dengan profil; penerima harus buyer dengan 
 **Tampilan UMKM:** tanggal, 8 karakter pertama ID, badge status berbahasa Indonesia, nama buyer, produk · jumlah · total USD, pesan, catatan buyer, buka dokumen, dan tautan "Ajukan penawaran baru" jika status revisi.
 
 **Tampilan Buyer:** nama pemasok, rincian produk, pesan, dokumen yang bisa dibuka, form balasan (status + catatan), dan pencegahan balasan ganda pada status final.
+
+**Konsultasi (chat).** Tidak ada keranjang atau checkout: buyer hanya melihat katalog lalu menekan **Konsultasi** untuk membuka ruang chat dengan pemasok. Ruang unik per pasangan buyer–supplier; hanya peserta ruang yang bisa membaca atau menulis; pesan dibatasi 1000 karakter dan dirender sebagai teks (tanpa HTML). UI memperbarui lewat polling ±3 detik dengan pembersihan saat unmount. Kontak yang punya akun membalas sebagai manusia; kontak referensi tanpa akun dibalas oleh simulasi yang selalu diberi label "Simulasi" di pesan dan ruang. Alur penawaran resmi tetap tersedia di samping chat.
 
 ### 5.8 Galeri ekspor (fitur tambahan)
 
@@ -706,7 +711,7 @@ Sesi demo berpasangan per browser dan sektor, terpisah dari akun terdaftar. Demo
 
 Secara default SQLite menyimpan data di `%LOCALAPPDATA%\EXPORTARA\workspace.sqlite` pada Windows atau `~/EXPORTARA/workspace.sqlite` di Linux. Tabel dibuat otomatis. Menyalin proyek tidak menyalin akun atau pesan. Hentikan server sebelum mencadangkan direktori data.
 
-Untuk PostgreSQL, buat `apps/web/.env.local` (contoh variabel ada di `.env.example`) berisi `DATABASE_URL` dengan koneksi PostgreSQL khusus aplikasi, lalu jalankan ulang server. Akses pembuatan tabel diperlukan saat inisialisasi. Kedua backend memakai skema yang sama. Mengganti koneksi tidak memigrasikan data. Tiga tabel menyimpan akun dan profil, sesi, serta penawaran. Spesifikasi dan profil disimpan sebagai JSON. `npm run dev` mendengarkan pada 127.0.0.1, sedangkan `npm start` (produksi) mengikat 0.0.0.0 dan menghormati variabel `PORT` agar dapat diakses dari luar mesin.
+Untuk PostgreSQL, buat `apps/web/.env.local` (contoh variabel ada di `.env.example`) berisi `DATABASE_URL` dengan koneksi PostgreSQL khusus aplikasi, lalu jalankan ulang server. Akses pembuatan tabel diperlukan saat inisialisasi. Kedua backend memakai skema yang sama. Mengganti koneksi tidak memigrasikan data. Lima tabel menyimpan akun dan profil, sesi, penawaran, serta ruang dan pesan konsultasi. Spesifikasi dan profil disimpan sebagai JSON. `npm run dev` mendengarkan pada 127.0.0.1, sedangkan `npm start` (produksi) mengikat 0.0.0.0 dan menghormati variabel `PORT` agar dapat diakses dari luar mesin.
 
 ### Sumber dan batas fitur
 
@@ -716,6 +721,7 @@ Untuk PostgreSQL, buat `apps/web/.env.local` (contoh variabel ada di `.env.examp
 - Isi `data/seed/buyers/profiles.csv` dengan profil bersumber yang boleh digunakan. Gunakan ID sektor dari `data/seed/sectors.json`, kode HS enam digit, satuan kg/pcs/m/L, jumlah minimum bulat, rentang FOB dalam USD, tautan HTTPS, dan tanggal YYYY-MM-DD. Pisahkan sertifikat dengan titik koma. Bila berkas hanya berisi header (belum ada data), aplikasi menampilkan data simulasi yang diberi label jelas sebagai simulasi, bukan data pembeli nyata. Data referensi hanya untuk perbandingan internal.
 - Skor kesiapan menghitung proporsi langkah yang dicentang sendiri. Daftar ini merupakan panduan persiapan. Skor pencocokan memakai bobot HS 30, deskripsi 20, kapasitas 20, sertifikasi 20 dan harga 10. Perbandingan satuan berbeda memberi nol poin harga dan kapasitas. Deskripsi menggunakan TF-IDF, sehingga disarankan memakai bahasa Inggris pada kedua sisi.
 - Draf pesan dan dokumen menggunakan templat. Panduan lokal mengambil jawaban dari `data/seed/corpus/guide.json`. Opsional, isi `OLLAMA_MODEL` dengan nama model yang sudah dipasang pada Ollama lokal untuk memilih topik ketika lebih dari satu topik cocok. Model tidak menentukan skor. Jawaban yang ditampilkan tetap berasal dari panduan. Target pengembangan: konteks profil + sitasi sumber; lihat §5.1 dan §7.3.
+- Konsultasi menyimpan ruang dan pesan di database; UI memperbarui tiap ±3 detik dengan polling (tanpa websocket/SSE). Kontak referensi tanpa akun dibalas oleh simulasi berlabel "Simulasi"; kontak dengan akun dibalas manusia. Tidak ada keranjang, checkout, atau pembayaran.
 - `npm test` mencakup 10 skenario pencocokan sintetis. Rata-rata precision@3 pada data kecil ini 0,500 dengan satu atau dua kandidat relevan per skenario. Pengukuran ini hanya untuk uji internal.
 
 ### Struktur
