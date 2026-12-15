@@ -12,20 +12,22 @@
     "@exportara/matching": "0.0.0",
     "@fontsource-variable/newsreader": "^5.3.0",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "csv-parse": "^7.0.3",
+    "lucide-react": "^1.87.0",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "csv-parse": "^7.0.3",
-    "lucide-react": "^1.87.0",
-    "next": "^16.5.0",
-    "pg": "^8.23.1",
     "postcss": "^8.5.34",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3",
-    "zod": "^4.6.7"
+    "typescript": "^5.9.3"
   }
 }
