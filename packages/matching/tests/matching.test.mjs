@@ -102,3 +102,22 @@ test("precision@3 on ten synthetic matching scenarios", () => {
   }
   console.log("Synthetic mean precision@3:", (sum / cases.length).toFixed(3));
 });
+test("zero denominators and empty lists stay finite", () => {
+  const zero = { ...base, volume: 0, price: 0, maxPrice: 0 };
+  const compare = matcher([base, zero]);
+  for (const [s, b] of [
+    [base, zero],
+    [zero, base],
+    [zero, zero],
+  ]) {
+    const result = compare(s, b);
+    assert.ok(result.points.every(Number.isFinite), "points are finite");
+    assert.ok(Number.isFinite(result.total), "total is finite");
+  }
+  assert.equal(compare(base, zero).points[2], 0, "capacity needs a positive MOQ");
+  assert.equal(compare(base, zero).points[4], 0, "price needs a positive max");
+  assert.deepEqual(readiness([], []), { total: 0, missing: [] });
+
+  const empty = { ...base, description: "" };
+  assert.ok(Number.isFinite(matcher([])(empty, empty).total));
+});

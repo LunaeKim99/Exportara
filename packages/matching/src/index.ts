@@ -13,6 +13,8 @@ export interface Listing {
   checks: string[];
 }
 export const weights = [30, 20, 20, 20, 10];
+const clamp = (n: number) =>
+  Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0;
 const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 const certs = (s: string) =>
   new Set(
@@ -50,18 +52,26 @@ export function matcher(corpus: Listing[]) {
     const missing = [...required].filter((x) => !owned.has(x));
     const same = s.unit === b.unit;
     const gap = Math.max(0, b.price - s.price, s.price - b.maxPrice);
+    const pricesValid = [s.price, b.price, b.maxPrice].every(Number.isFinite);
     const ratios = [
       s.hs === b.hs ? 1 : s.hs.slice(0, 4) === b.hs.slice(0, 4) ? 0.6 : 0,
-      sim,
-      same ? Math.min(1, s.volume / b.volume) : 0,
+      clamp(sim),
+      same && b.volume > 0 ? clamp(s.volume / b.volume) : 0,
       1 - missing.length / (required.size || 1),
-      same ? Math.max(0, 1 - gap / b.maxPrice) : 0,
+      same && pricesValid && b.maxPrice > 0
+        ? clamp(1 - gap / b.maxPrice)
+        : 0,
     ];
-    const points = ratios.map((v, i) => Math.round(weights[i] * v * 10) / 10);
+    const points = ratios.map(
+      (v, i) => Math.round(weights[i] * clamp(v) * 10) / 10,
+    );
     return {
       points,
       missing,
-      total: Math.round(points.reduce((sum, v) => sum + v, 0) * 10) / 10,
+      total:
+        Math.round(
+          points.reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0) * 10,
+        ) / 10,
     };
   };
 }
@@ -69,7 +79,9 @@ export function readiness(questions: string[], answers: string[]) {
   const missing = questions.filter((q) => !answers.includes(q));
   return {
     missing,
-    total: Math.round(100 * (1 - missing.length / questions.length)),
+    total: questions.length
+      ? Math.round(100 * (1 - missing.length / questions.length))
+      : 0,
   };
 }
 export function fob(
