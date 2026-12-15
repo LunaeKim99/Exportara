@@ -476,6 +476,7 @@ Rekomendasi bertahap, jangan migrasi semua sekaligus:
 | `data/seed` | Sektor, korpus panduan, data pasar, CSV buyer |
 | `docs/design` | Panduan desain landing page |
 | `data/seed/buyers/profiles.csv` | Dataset buyer terkurasi |
+| `data/seed/umkm-directory.json` | Katalog rujukan UMKM publik (gayengexpo.id); belum dipakai aplikasi, disimpan untuk alur klaim profil mendatang |
 
 Aturan dependensi: `packages/matching` tidak boleh mengimpor React, database, atau API. `apps/web` tidak boleh menduplikasi rumus skor.
 
@@ -711,6 +712,7 @@ Untuk PostgreSQL, buat `apps/web/.env.local` (contoh variabel ada di `.env.examp
 
 - `data/seed/markets/exports.json` berisi lima tujuan ekspor terbesar untuk delapan kode HS dari UN Comtrade 2024. URL kueri dan tanggal pemeriksaan tercantum per kode. Angka adalah nilai ekspor tahunan Indonesia dalam USD. Data tarif dan persyaratan hukum tiap negara belum disertakan.
 - Demo menampilkan 32 profil referensi sintetis, empat per sektor. Data nyata berasal dari pendaftaran mandiri atau CSV kurasi. Tidak ada klaim kemitraan. Hanya akun penerima yang dapat membalas penawaran.
+- `data/seed/umkm-directory.json` berisi katalog rujukan publik dari gayengexpo.id (tanpa kontak, alamat, atau foto), diambil 2026-12-01 dan diperiksa 2026-12-11. Entri bukan akun terdaftar dan belum dihubungkan ke aplikasi: profilnya tidak memuat kode HS, harga, kapasitas, atau satuan yang dibutuhkan mesin pencocokan, sehingga menampilkannya sebagai pembeli/pemasok akan menyesatkan. Berkas disimpan untuk alur klaim profil mendatang; jangan menghapusnya tanpa memindahkan data kurasi. Dasar izin pemakaian ulang data situs sumber belum didokumentasikan.
 - Isi `data/seed/buyers/profiles.csv` dengan profil bersumber yang boleh digunakan. Gunakan ID sektor dari `data/seed/sectors.json`, kode HS enam digit, satuan kg/pcs/m/L, jumlah minimum bulat, rentang FOB dalam USD, tautan HTTPS, dan tanggal YYYY-MM-DD. Pisahkan sertifikat dengan titik koma. Bila berkas hanya berisi header (belum ada data), aplikasi menampilkan data simulasi yang diberi label jelas sebagai simulasi, bukan data pembeli nyata. Data referensi hanya untuk perbandingan internal.
 - Skor kesiapan menghitung proporsi langkah yang dicentang sendiri. Daftar ini merupakan panduan persiapan. Skor pencocokan memakai bobot HS 30, deskripsi 20, kapasitas 20, sertifikasi 20 dan harga 10. Perbandingan satuan berbeda memberi nol poin harga dan kapasitas. Deskripsi menggunakan TF-IDF, sehingga disarankan memakai bahasa Inggris pada kedua sisi.
 - Draf pesan dan dokumen menggunakan templat. Panduan lokal mengambil jawaban dari `data/seed/corpus/guide.json`. Opsional, isi `OLLAMA_MODEL` dengan nama model yang sudah dipasang pada Ollama lokal untuk memilih topik ketika lebih dari satu topik cocok. Model tidak menentukan skor. Jawaban yang ditampilkan tetap berasal dari panduan. Target pengembangan: konteks profil + sitasi sumber; lihat §5.1 dan §7.3.
