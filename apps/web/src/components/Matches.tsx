@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Account, State } from "@/model";
 import { matcher, weights } from "@exportara/matching";
 import { ArrowRight, X } from "lucide-react";
+import SupplierCatalog from "./SupplierCatalog";
 
 export default function Matches({
   state,
@@ -25,6 +26,10 @@ export default function Matches({
     recipient: Account;
     id: string;
   }>();
+  if (buyer)
+    return (
+      <SupplierCatalog state={state} consult={consult} busy={busy} />
+    );
   const compare = matcher(members.map((x) => x.profile!));
   const matches = members
     .filter((x) => x.role !== me.role)
