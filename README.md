@@ -70,7 +70,7 @@ Tabel ini adalah **baseline** yang harus diketahui tim dashboard sebelum menamba
 | Intelijen pasar | ✅ | 8 kode HS × 5 tujuan terbesar, nilai ekspor 2024, sumber & tanggal | Belum ada ringkasan otomatis, tarif, atau syarat per negara |
 | Asisten ekspor (chatbot) | 🟡 | Korpus terkurasi, jawaban "di luar panduan", rate limit, Ollama opsional untuk memilih topik | Belum memakai konteks profil, belum ada kutipan sumber per jawaban, belum ada log `ai_requests` |
 | Galeri ekspor | ✅ | 9 aktivitas ekspor ID/EN sebagai konten publik | Tidak ada di dokumen konsep; pertahankan sebagai pendukung narasi, bukan fitur inti |
-| Model data | 🟡 | 5 tabel: `accounts`, `sessions`, `offers`, `chat_rooms`, `chat_messages`; profil & snapshot disimpan sebagai JSON | Target konsep 14 tabel; `readiness_scores`, `match_runs`, `eval_runs`, `market_requirements`, `tariff_data`, `generated_documents` belum ada |
+| Model data | 🟡 | 7 tabel: `accounts`, `sessions`, `offers`, `chat_rooms`, `chat_messages`, `deals`, `reviews`; profil & snapshot disimpan sebagai JSON | Target konsep 14 tabel; `readiness_scores`, `match_runs`, `eval_runs`, `market_requirements`, `tariff_data`, `generated_documents` belum ada |
 
 ### 2.1 Keputusan arsitektur yang perlu dikonfirmasi tim
 
@@ -417,6 +417,18 @@ Validasi server: pengirim harus UMKM dengan profil; penerima harus buyer dengan 
 
 Sembilan aktivitas (sortasi kopi, batik, pengemasan keramik, pengiriman laut, sampel pangan, foto furnitur, kemasan botol, katalog motif, paket sampel) dalam ID/EN. Fungsinya membangun kepercayaan dan menjelaskan konteks ekspor; jangan tambah fitur transaksi di sini.
 
+### 5.9 Kesepakatan deal, ulasan buyer dan mode gelap
+
+**Tanpa keranjang atau checkout.** Pembeli tetap berurusan dengan pemasok lewat chat Konsultasi yang sudah ada. Tidak ada kode cart, checkout, atau pesanan.
+
+**Kesepakatan.** Di ruang chat tersedia kartu kesepakatan dengan tombol **Setujui Deal** untuk kedua peserta. Persetujuan pertama membuat baris `deals` (status `pending`); status menjadi `agreed` ketika pembeli dan pemasok sama-sama setuju. Tabel `deals(room, buyer, supplier, status, buyer_agreed, supplier_agreed, created, updated)` dibuat otomatis dan idempoten. Menyetujui dua kali tidak mengubah apa pun.
+
+**Ulasan.** Setelah status `agreed`, **hanya buyer** di ruang itu yang dapat mengirim satu ulasan (rating bilangan bulat 1–5, teks maksimal 1000 karakter) per deal. Ulasan disimpan di `reviews(deal, room, buyer, supplier, counterpart, rating, body, created)` dengan `deal` unik. Supplier mendapat 403, deal yang belum disetujui atau ulasan ganda mendapat 409. Ringkasan rata-rata dan jumlah ulasan per pemasok ikut dikirim pada `GET /api/workspace` (`ratings[]`) dan ditampilkan di katalog pemasok buyer.
+
+**Simulasi yang jujur.** Kontak referensi tanpa akun tidak bisa menekan tombol. Bila pihak yang punya akun setuju, pihak referensi menyetujui otomatis setelah ±2 detik; pesan yang disisipkan ditandai `simulated='1'` dan berlabel "(simulasi)", sama seperti balasan chat simulasi yang sudah ada.
+
+**Mode gelap.** Tema terang tetap menjadi default. `tokens.css` memuat blok `html.dark` yang menimpa variabel semantik yang sama (kertas, permukaan, teks, garis, aksen), bukan warna terpisah per komponen. Skrip inline kecil di `<head>` root layout menerapkan tema tersimpan sebelum paint (anti-FOUC, dibungkus `try/catch`, `suppressHydrationWarning` hanya pada `<html>`). Tombol tema (ikon Matahari/Bulan, keduanya dirender dan dipilih CSS) muncul di header workspace kedua peran, halaman masuk, dan navigasi publik; pilihan disimpan di `localStorage.theme` dan `color-scheme` ikut berubah agar kontrol bawaan browser menyesuaikan.
+
 ---
 
 ## 6. Rancangan data
@@ -433,7 +445,7 @@ Sembilan aktivitas (sortasi kopi, batik, pengemasan keramik, pengiriman laut, sa
 
 ### 6.2 Implementasi sekarang dan jalur migrasi
 
-Saat ini hanya 3 tabel: `accounts` (id, name, role, email, password, scope, profile JSON, updated), `sessions` (token, account, expiry), `offers` (id, seller, buyer, payload JSON).
+Saat ini ada 7 tabel: `accounts` (id, name, role, email, password, scope, profile JSON, updated), `sessions` (token, account, expiry), `offers` (id, seller, buyer, payload JSON), `chat_rooms`, `chat_messages`, `deals` (kesepakatan per ruang chat) dan `reviews` (satu ulasan buyer per deal).
 
 Rekomendasi bertahap, jangan migrasi semua sekaligus:
 
@@ -711,7 +723,7 @@ Sesi demo berpasangan per browser dan sektor, terpisah dari akun terdaftar. Demo
 
 Secara default SQLite menyimpan data di `%LOCALAPPDATA%\EXPORTARA\workspace.sqlite` pada Windows atau `~/EXPORTARA/workspace.sqlite` di Linux. Tabel dibuat otomatis. Menyalin proyek tidak menyalin akun atau pesan. Hentikan server sebelum mencadangkan direktori data.
 
-Untuk PostgreSQL, buat `apps/web/.env.local` (contoh variabel ada di `.env.example`) berisi `DATABASE_URL` dengan koneksi PostgreSQL khusus aplikasi, lalu jalankan ulang server. Akses pembuatan tabel diperlukan saat inisialisasi. Kedua backend memakai skema yang sama. Mengganti koneksi tidak memigrasikan data. Lima tabel menyimpan akun dan profil, sesi, penawaran, serta ruang dan pesan konsultasi. Spesifikasi dan profil disimpan sebagai JSON. `npm run dev` mendengarkan pada 127.0.0.1, sedangkan `npm start` (produksi) mengikat 0.0.0.0 dan menghormati variabel `PORT` agar dapat diakses dari luar mesin.
+Untuk PostgreSQL, buat `apps/web/.env.local` (contoh variabel ada di `.env.example`) berisi `DATABASE_URL` dengan koneksi PostgreSQL khusus aplikasi, lalu jalankan ulang server. Akses pembuatan tabel diperlukan saat inisialisasi. Kedua backend memakai skema yang sama. Mengganti koneksi tidak memigrasikan data. Tujuh tabel menyimpan akun dan profil, sesi, penawaran, ruang dan pesan konsultasi, kesepakatan deal, serta ulasan buyer. Spesifikasi dan profil disimpan sebagai JSON. `npm run dev` mendengarkan pada 127.0.0.1, sedangkan `npm start` (produksi) mengikat 0.0.0.0 dan menghormati variabel `PORT` agar dapat diakses dari luar mesin.
 
 ### Sumber dan batas fitur
 
