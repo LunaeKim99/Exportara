@@ -196,6 +196,23 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+.supplier-rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.supplier-rating svg {
+  width: 13px;
+  height: 13px;
+  color: var(--yellow);
+  fill: var(--yellow);
+}
+.supplier-rating b {
+  color: var(--navy);
+}
 .component-bars {
   display: grid;
   gap: 5px;

@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Search,
   SlidersHorizontal,
+  Star,
   X,
 } from "lucide-react";
 import Ring from "./ui/Ring";
@@ -253,6 +254,7 @@ export default function SupplierCatalog({
         {visible.map(({ account, total, points }, i) => {
           const q = account.profile!;
           const checked = picked.includes(account.id);
+          const rating = state.ratings?.find((x) => x.id === account.id);
           return (
             <article className="supplier-card" key={account.id}>
               <div className="supplier-top">
@@ -282,6 +284,27 @@ export default function SupplierCatalog({
               </div>
               <h4 className="supplier-product">{q.product}</h4>
               <p className="supplier-desc">{q.description}</p>
+              <p
+                className="supplier-rating"
+                aria-label={
+                  rating
+                    ? `Rated ${rating.average} of 5 from ${rating.count} reviews`
+                    : "No reviews yet"
+                }
+              >
+                <Star aria-hidden="true" />
+                {rating ? (
+                  <>
+                    <b>{rating.average.toFixed(1)}</b>
+                    <span>
+                      ({rating.count}{" "}
+                      {rating.count === 1 ? "review" : "reviews"})
+                    </span>
+                  </>
+                ) : (
+                  <span>No reviews yet</span>
+                )}
+              </p>
               <div className="component-bars">
                 {points.map((x, j) => (
                   <div key={LABELS[j]}>

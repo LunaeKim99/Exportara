@@ -9,13 +9,17 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   MessageSquare,
   RefreshCw,
   Search,
   Send,
+  Star,
 } from "lucide-react";
 import { matcher } from "@exportara/matching";
 import {
+  chatAgree,
+  chatReview,
   chatRoom,
   chatRooms,
   chatSend,
@@ -76,6 +80,8 @@ export default function Consultations({ state }: { state: State }) {
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
+  const [rating, setRating] = useState(0);
+  const [reviewText, setReviewText] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const shown = useRef(0);
@@ -172,6 +178,36 @@ export default function Consultations({ state }: { state: State }) {
     }
   }
 
+  async function agree() {
+    if (!room || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      setDetail(await chatAgree(room));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function review(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!room || busy || !rating) return;
+    setBusy(true);
+    setError("");
+    try {
+      const data = await chatReview(room, rating, reviewText.trim());
+      setDetail(data);
+      setRating(0);
+      setReviewText("");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const me = state.me;
   const counterpartAccount = detail
     ? state.members.find((m) => m.id === detail.room.counterpart.id)
@@ -204,6 +240,37 @@ export default function Consultations({ state }: { state: State }) {
   const listHref = en ? "/buyer/suppliers" : "/dashboard/pembeli";
   const offersHref = en ? "/buyer/proposals" : "/dashboard/penawaran";
   const briefHref = en ? "/buyer/brief" : "/dashboard/kesiapan";
+  const deal = detail?.deal;
+  const buyerName = detail
+    ? en
+      ? me.name
+      : detail.room.counterpart.name
+    : "";
+  const supplierName = detail
+    ? en
+      ? detail.room.counterpart.name
+      : me.name
+    : "";
+  const mineAgreed = deal
+    ? en
+      ? deal.buyerAgreed
+      : deal.supplierAgreed
+    : false;
+  const dealLabel = deal?.review
+    ? en
+      ? "Review sent"
+      : "Ulasan terkirim"
+    : deal?.status === "agreed"
+      ? en
+        ? "Agreed by both sides"
+        : "Disetujui kedua pihak"
+      : deal
+        ? en
+          ? "Waiting for agreement"
+          : "Menunggu kesepakatan"
+        : en
+          ? "No agreement yet"
+          : "Belum ada kesepakatan";
 
   return (
     <div className="consult" data-open={room ? "true" : undefined}>
@@ -429,6 +496,163 @@ export default function Consultations({ state }: { state: State }) {
               })}
             </ul>
             <div ref={end} />
+
+            <section
+              className="deal-card"
+              aria-label={en ? "Deal agreement" : "Kesepakatan deal"}
+            >
+              <div className="deal-card-top">
+                <span className="eyebrow">
+                  {en ? "Deal" : "Kesepakatan"}
+                </span>
+                <b
+                  className={
+                    "deal-status " +
+                    (deal?.review
+                      ? "reviewed"
+                      : deal?.status === "agreed"
+                        ? "agreed"
+                        : "pending")
+                  }
+                >
+                  {dealLabel}
+                </b>
+              </div>
+              {deal ? (
+                <>
+                  <ul className="deal-sides">
+                    <li>
+                      <span>
+                        {buyerName} · {en ? "Buyer" : "Pembeli"}
+                      </span>
+                      <b aria-label={deal.buyerAgreed ? "agreed" : "waiting"}>
+                        {deal.buyerAgreed ? <Check /> : "…"}
+                      </b>
+                    </li>
+                    <li>
+                      <span>
+                        {supplierName} · {en ? "Supplier" : "Pemasok"}
+                      </span>
+                      <b
+                        aria-label={
+                          deal.supplierAgreed ? "agreed" : "waiting"
+                        }
+                      >
+                        {deal.supplierAgreed ? <Check /> : "…"}
+                      </b>
+                    </li>
+                  </ul>
+                  {deal.simulated && (
+                    <p className="hint">
+                      {en
+                        ? "The other side is a reference profile without an account; its agreement is simulated and labelled."
+                        : "Pihak lain adalah profil referensi tanpa akun; persetujuannya disimulasikan dan diberi label."}
+                    </p>
+                  )}
+                  {deal.status !== "agreed" && (
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy || mineAgreed}
+                      onClick={agree}
+                    >
+                      {mineAgreed
+                        ? en
+                          ? "Waiting for the other side"
+                          : "Menunggu pihak lain"
+                        : en
+                          ? "Agree to the deal"
+                          : "Setujui Deal"}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <p className="hint">
+                    {en
+                      ? "No cart or checkout: agree here once you and the supplier have settled the details in this chat."
+                      : "Tanpa keranjang atau checkout: sepakati di sini setelah Anda dan pemasok menyetujui detail lewat chat ini."}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={agree}
+                  >
+                    {en ? "Agree to the deal" : "Setujui Deal"}
+                  </button>
+                </>
+              )}
+              {deal?.status === "agreed" && !deal.review && (
+                en ? (
+                  <form className="deal-review-form" onSubmit={review}>
+                    <div
+                      className="stars"
+                      role="group"
+                      aria-label={en ? "Rate this supplier" : "Beri rating pemasok"}
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          type="button"
+                          key={n}
+                          aria-label={`${n} / 5`}
+                          aria-pressed={rating === n}
+                          onClick={() => setRating(n)}
+                        >
+                          <Star
+                            aria-hidden="true"
+                            fill={n <= rating ? "currentColor" : "none"}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                    <label className="sr-only" htmlFor="review-body">
+                      {en ? "Review" : "Ulasan"}
+                    </label>
+                    <textarea
+                      id="review-body"
+                      rows={3}
+                      maxLength={1000}
+                      value={reviewText}
+                      onChange={(e) => setReviewText(e.target.value)}
+                      placeholder={
+                        en
+                          ? "How was the product, price and communication?"
+                          : "Bagaimana produk, harga dan komunikasinya?"
+                      }
+                    />
+                    <button className="btn" disabled={busy || !rating}>
+                      {en ? "Send review" : "Kirim ulasan"}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="hint">
+                    {en
+                      ? "Waiting for the buyer's review."
+                      : "Menunggu ulasan buyer."}
+                  </p>
+                )
+              )}
+              {deal?.review && (
+                <div className="deal-review">
+                  <span
+                    className="stars-read"
+                    aria-label={`${deal.review.rating} / 5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        aria-hidden="true"
+                        fill={
+                          n <= deal.review!.rating ? "currentColor" : "none"
+                        }
+                      />
+                    ))}
+                  </span>
+                  {deal.review.body && <p>{deal.review.body}</p>}
+                </div>
+              )}
+            </section>
 
             {offer && (
               <div className="offer-card">

@@ -124,6 +124,7 @@ async function dealRow(q: Query, room: string) {
 async function dealView(
   q: Query,
   room: Row,
+  me: Account,
   accounts: Set<string>,
 ): Promise<DealView | null> {
   const row = await dealRow(q, room.id);
@@ -135,8 +136,8 @@ async function dealView(
     status: row.status === "agreed" ? "agreed" : "pending",
     buyerAgreed: Boolean(row.buyer_agreed),
     supplierAgreed: Boolean(row.supplier_agreed),
-    // Reference contacts have no account, so their agreement is simulated.
-    simulated: !accounts.has(row.supplier),
+    // Same honesty rule as chat replies: simulate only the side with no account.
+    simulated: !accounts.has(counterpart(room, me)),
     review: review
       ? {
           id: review.id,
@@ -253,7 +254,7 @@ async function handle(r: NextRequest) {
         return {
           room: roomView(room, me, directory, accountIds),
           messages: await history(q, room.id),
-          deal: await dealView(q, room, accountIds),
+          deal: await dealView(q, room, me, accountIds),
           serverTime: now,
         };
       }
@@ -357,7 +358,7 @@ async function handle(r: NextRequest) {
         const room = await ownedRoom(raw.room);
         await resolveSimulatedDeal(q, room, accountIds, now);
         return NextResponse.json(
-          { deal: await dealView(q, room, accountIds) },
+          { deal: await dealView(q, room, me, accountIds) },
           { headers: { "Cache-Control": "private, no-store" } },
         );
       }
