@@ -8,6 +8,7 @@ import {
   ChatDetail,
   ChatMessage,
   ChatRoom,
+  DealView,
   Role,
 } from "@/model";
 
@@ -16,6 +17,9 @@ export const runtime = "nodejs";
 type Row = Record<string, string>;
 const MESSAGE_LIMIT = 1000;
 const HISTORY_LIMIT = 200;
+// A reference contact has no account and cannot click, so its side of a deal
+// is agreed by simulation a moment after the real side agrees.
+const SIMULATED_DELAY_MS = 2000;
 const id = z.string().trim().min(1).max(120);
 const text = z.string().trim().min(1).max(MESSAGE_LIMIT);
 
@@ -112,6 +116,98 @@ function simulatedReply(role: Role): string {
     : "Terima kasih sudah menghubungi kami. Ini balasan simulasi pemasok: pesan Anda sudah diterima dan akan ditinjau. Untuk dokumen dan harga resmi, silakan gunakan alur penawaran.";
 }
 
+async function dealRow(q: Query, room: string) {
+  const [row] = await q("SELECT * FROM deals WHERE room=?", room);
+  return row;
+}
+
+async function dealView(
+  q: Query,
+  room: Row,
+  accounts: Set<string>,
+): Promise<DealView | null> {
+  const row = await dealRow(q, room.id);
+  if (!row) return null;
+  const [review] = await q("SELECT * FROM reviews WHERE deal=?", row.id);
+  return {
+    id: row.id,
+    room: row.room,
+    status: row.status === "agreed" ? "agreed" : "pending",
+    buyerAgreed: Boolean(row.buyer_agreed),
+    supplierAgreed: Boolean(row.supplier_agreed),
+    // Reference contacts have no account, so their agreement is simulated.
+    simulated: !accounts.has(row.supplier),
+    review: review
+      ? {
+          id: review.id,
+          rating: Number(review.rating),
+          body: review.body,
+          created: review.created,
+        }
+      : null,
+    updated: row.updated,
+  };
+}
+
+// Lets the missing (reference) side of a deal agree after a short delay. The
+// inserted message carries simulated='1', the same honesty marker as replies.
+async function resolveSimulatedDeal(
+  q: Query,
+  room: Row,
+  accounts: Set<string>,
+  now: string,
+) {
+  const row = await dealRow(q, room.id);
+  if (!row || row.status === "agreed") return;
+  const waited = (from: string) =>
+    Boolean(from) && Date.parse(now) - Date.parse(from) >= SIMULATED_DELAY_MS;
+  if (
+    row.buyer_agreed &&
+    !row.supplier_agreed &&
+    !accounts.has(row.supplier) &&
+    waited(row.buyer_agreed)
+  ) {
+    await q(
+      "UPDATE deals SET supplier_agreed=?, status='agreed', updated=? WHERE id=?",
+      now,
+      now,
+      row.id,
+    );
+    await q(
+      "INSERT INTO chat_messages VALUES (?,?,?,?,?,?,'','1')",
+      randomUUID(),
+      room.id,
+      row.supplier,
+      "umkm",
+      "Pemasok menyetujui kesepakatan. (simulasi)",
+      now,
+    );
+    await q("UPDATE chat_rooms SET updated=? WHERE id=?", now, room.id);
+  } else if (
+    row.supplier_agreed &&
+    !row.buyer_agreed &&
+    !accounts.has(row.buyer) &&
+    waited(row.supplier_agreed)
+  ) {
+    await q(
+      "UPDATE deals SET buyer_agreed=?, status='agreed', updated=? WHERE id=?",
+      now,
+      now,
+      row.id,
+    );
+    await q(
+      "INSERT INTO chat_messages VALUES (?,?,?,?,?,?,'','1')",
+      randomUUID(),
+      room.id,
+      row.buyer,
+      "buyer",
+      "Pembeli menyetujui kesepakatan. (simulasi)",
+      now,
+    );
+    await q("UPDATE chat_rooms SET updated=? WHERE id=?", now, room.id);
+  }
+}
+
 async function handle(r: NextRequest) {
   try {
     const post = r.method === "POST";
@@ -153,16 +249,29 @@ async function handle(r: NextRequest) {
         console.error(e);
       }
 
+      async function detailFor(room: Row): Promise<ChatDetail> {
+        return {
+          room: roomView(room, me, directory, accountIds),
+          messages: await history(q, room.id),
+          deal: await dealView(q, room, accountIds),
+          serverTime: now,
+        };
+      }
+      async function ownedRoom(value: unknown) {
+        const [room] = await q(
+          "SELECT * FROM chat_rooms WHERE id=? AND (buyer=? OR supplier=?)",
+          z.uuid().parse(value),
+          me.id,
+          me.id,
+        );
+        if (!room) throw new Problem("Room not found", 404);
+        return room;
+      }
+
       if (!post) {
         const roomId = r.nextUrl.searchParams.get("room");
         if (roomId) {
-          const [room] = await q(
-            "SELECT * FROM chat_rooms WHERE id=? AND (buyer=? OR supplier=?)",
-            z.uuid().parse(roomId),
-            me.id,
-            me.id,
-          );
-          if (!room) throw new Problem("Room not found", 404);
+          const room = await ownedRoom(roomId);
           // Opening a room marks the other side's messages as read. Polling
           // calls this endpoint, so the update only touches unread rows.
           await q(
@@ -171,11 +280,8 @@ async function handle(r: NextRequest) {
             room.id,
             me.id,
           );
-          const detail: ChatDetail = {
-            room: roomView(room, me, directory, accountIds),
-            messages: await history(q, room.id),
-            serverTime: now,
-          };
+          await resolveSimulatedDeal(q, room, accountIds, now);
+          const detail = await detailFor(room);
           return NextResponse.json(detail, {
             headers: { "Cache-Control": "private, no-store" },
           });
@@ -216,7 +322,9 @@ async function handle(r: NextRequest) {
         );
       }
 
-      const action = z.enum(["consult", "message"]).parse(raw.action);
+      const action = z
+        .enum(["consult", "message", "deal", "agree", "review"])
+        .parse(raw.action);
 
       if (action === "consult") {
         const other = id.parse(raw.counterpart);
@@ -245,14 +353,127 @@ async function handle(r: NextRequest) {
         return NextResponse.json({ room: room.id });
       }
 
-      const roomId = z.uuid().parse(raw.room);
-      const [room] = await q(
-        "SELECT * FROM chat_rooms WHERE id=? AND (buyer=? OR supplier=?)",
-        roomId,
-        me.id,
-        me.id,
-      );
-      if (!room) throw new Problem("Room not found", 404);
+      if (action === "deal") {
+        const room = await ownedRoom(raw.room);
+        await resolveSimulatedDeal(q, room, accountIds, now);
+        return NextResponse.json(
+          { deal: await dealView(q, room, accountIds) },
+          { headers: { "Cache-Control": "private, no-store" } },
+        );
+      }
+
+      const room = await ownedRoom(raw.room);
+
+      if (action === "agree") {
+        let row = await dealRow(q, room.id);
+        if (!row) {
+          const dealId = randomUUID();
+          await q(
+            "INSERT INTO deals VALUES (?,?,?,?,?,?,?,?,?)",
+            dealId,
+            room.id,
+            room.buyer,
+            room.supplier,
+            "pending",
+            "",
+            "",
+            now,
+            now,
+          );
+          row = {
+            id: dealId,
+            room: room.id,
+            buyer: room.buyer,
+            supplier: room.supplier,
+            status: "pending",
+            buyer_agreed: "",
+            supplier_agreed: "",
+            created: now,
+            updated: now,
+          };
+        }
+        if (me.id !== row.buyer && me.id !== row.supplier)
+          throw new Problem("Not a participant", 403);
+        const mineAgreed =
+          me.id === row.buyer ? row.buyer_agreed : row.supplier_agreed;
+        // Agreeing twice is a no-op, so a double click cannot corrupt state.
+        if (!mineAgreed) {
+          if (me.id === row.buyer)
+            await q(
+              "UPDATE deals SET buyer_agreed=?, updated=? WHERE id=?",
+              now,
+              now,
+              row.id,
+            );
+          else
+            await q(
+              "UPDATE deals SET supplier_agreed=?, updated=? WHERE id=?",
+              now,
+              now,
+              row.id,
+            );
+        }
+        const [fresh] = await q("SELECT * FROM deals WHERE id=?", row.id);
+        if (fresh.buyer_agreed && fresh.supplier_agreed && fresh.status !== "agreed")
+          await q(
+            "UPDATE deals SET status='agreed', updated=? WHERE id=?",
+            now,
+            row.id,
+          );
+        await q("UPDATE chat_rooms SET updated=? WHERE id=?", now, room.id);
+        return NextResponse.json(
+          await detailFor({ ...room, updated: now }),
+        );
+      }
+
+      if (action === "review") {
+        if (me.role !== "buyer")
+          throw new Problem(
+            "Hanya pembeli yang dapat menulis ulasan / Only the buyer can review",
+            403,
+          );
+        const row = await dealRow(q, room.id);
+        if (!row)
+          throw new Problem(
+            "Belum ada kesepakatan / No deal yet",
+            409,
+          );
+        if (row.buyer !== me.id)
+          throw new Problem(
+            "Hanya pembeli di ruang ini yang dapat menulis ulasan / Only this room's buyer can review",
+            403,
+          );
+        if (row.status !== "agreed")
+          throw new Problem(
+            "Kesepakatan belum disetujui kedua pihak / The deal is not agreed yet",
+            409,
+          );
+        const [exists] = await q("SELECT id FROM reviews WHERE deal=?", row.id);
+        if (exists)
+          throw new Problem(
+            "Ulasan untuk kesepakatan ini sudah dikirim / This deal already has a review",
+            409,
+          );
+        const rating = z.number().int().min(1).max(5).parse(raw.rating);
+        const reviewBody = z.string().trim().max(1000).parse(raw.body ?? "");
+        await q(
+          "INSERT INTO reviews VALUES (?,?,?,?,?,?,?,?,?)",
+          randomUUID(),
+          row.id,
+          room.id,
+          me.id,
+          row.supplier,
+          row.supplier,
+          String(rating),
+          reviewBody,
+          now,
+        );
+        await q("UPDATE deals SET updated=? WHERE id=?", now, row.id);
+        return NextResponse.json(
+          await detailFor({ ...room, updated: now }),
+        );
+      }
+
       limit(me.id);
       const body = text.parse(raw.body);
       await q(
@@ -279,17 +500,7 @@ async function handle(r: NextRequest) {
         );
       }
       await q("UPDATE chat_rooms SET updated=? WHERE id=?", updated, room.id);
-      const detail: ChatDetail = {
-        room: roomView(
-          { ...room, updated },
-          me,
-          directory,
-          accountIds,
-        ),
-        messages: await history(q, room.id),
-        serverTime: now,
-      };
-      return NextResponse.json(detail);
+      return NextResponse.json(await detailFor({ ...room, updated }));
     });
   } catch (e) {
     if (e instanceof Problem)

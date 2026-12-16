@@ -238,8 +238,22 @@ async function handle(r: NextRequest) {
           console.error(e);
           referenceError = true;
         }
+        // Review summaries are grouped per supplier; the catalog only shows
+        // entries for members visible in this scope.
+        const memberIds = new Set(members.map((m) => m.id));
+        const ratings = (
+          await q(
+            "SELECT supplier, COUNT(*) AS n, AVG(rating) AS avg FROM reviews GROUP BY supplier",
+          )
+        )
+          .filter((x) => memberIds.has(x.supplier))
+          .map((x) => ({
+            id: x.supplier,
+            count: Number(x.n),
+            average: Math.round(Number(x.avg) * 10) / 10,
+          }));
         return NextResponse.json(
-          { me, referenceError, demo: row.scope !== "live", members, offers },
+          { me, referenceError, demo: row.scope !== "live", members, offers, ratings },
           { headers: { "Cache-Control": "private, no-store" } },
         );
       }
@@ -263,6 +277,8 @@ async function handle(r: NextRequest) {
         )
           throw new Problem("Kata sandi salah / Incorrect password");
         await q("DELETE FROM offers WHERE buyer=? OR seller=?", me.id, me.id);
+        await q("DELETE FROM reviews WHERE buyer=? OR supplier=?", me.id, me.id);
+        await q("DELETE FROM deals WHERE buyer=? OR supplier=?", me.id, me.id);
         await q(
           "DELETE FROM chat_messages WHERE room IN (SELECT id FROM chat_rooms WHERE buyer=? OR supplier=?)",
           me.id,

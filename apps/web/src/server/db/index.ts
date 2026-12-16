@@ -28,6 +28,20 @@ CREATE TABLE IF NOT EXISTS chat_messages(
  simulated TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS chat_messages_room ON chat_messages(room, created);
+CREATE TABLE IF NOT EXISTS deals(
+ id TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES chat_rooms(id),
+ buyer TEXT NOT NULL, supplier TEXT NOT NULL, status TEXT NOT NULL,
+ buyer_agreed TEXT NOT NULL DEFAULT '', supplier_agreed TEXT NOT NULL DEFAULT '',
+ created TEXT NOT NULL, updated TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS deals_room ON deals(room);
+CREATE TABLE IF NOT EXISTS reviews(
+ id TEXT PRIMARY KEY, deal TEXT NOT NULL UNIQUE REFERENCES deals(id),
+ room TEXT NOT NULL, buyer TEXT NOT NULL, supplier TEXT NOT NULL,
+ counterpart TEXT NOT NULL, rating INTEGER NOT NULL, body TEXT NOT NULL,
+ created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reviews_supplier ON reviews(supplier);
 `;
 type Row = Record<string, string>;
 export type Query = (sql: string, ...params: string[]) => Promise<Row[]>;

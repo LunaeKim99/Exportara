@@ -98,9 +98,32 @@ export interface ChatMessage {
   created: string;
   simulated: boolean;
 }
+export interface DealReview {
+  id: string;
+  rating: number;
+  body: string;
+  created: string;
+}
+export interface DealView {
+  id: string;
+  room: string;
+  status: "pending" | "agreed";
+  buyerAgreed: boolean;
+  supplierAgreed: boolean;
+  /** The supplier is a reference profile without an account. */
+  simulated: boolean;
+  review: DealReview | null;
+  updated: string;
+}
+export interface ReviewSummary {
+  id: string;
+  average: number;
+  count: number;
+}
 export interface ChatDetail {
   room: ChatRoom;
   messages: ChatMessage[];
+  deal: DealView | null;
   serverTime: string;
 }
 export interface State {
@@ -109,6 +132,7 @@ export interface State {
   demo: boolean;
   members: Account[];
   offers: Proposal[];
+  ratings?: ReviewSummary[];
 }
 export const destination = (role: Role) =>
   role === "buyer" ? "/buyer" : "/dashboard";
@@ -165,6 +189,12 @@ export const chatConsult = (counterpart: string) =>
   chatFetch<{ room: string }>({ action: "consult", counterpart });
 export const chatSend = (room: string, body: string) =>
   chatFetch<ChatDetail>({ action: "message", room, body });
+export const chatDeal = (room: string) =>
+  chatFetch<{ deal: DealView | null }>({ action: "deal", room });
+export const chatAgree = (room: string) =>
+  chatFetch<ChatDetail>({ action: "agree", room });
+export const chatReview = (room: string, rating: number, body: string) =>
+  chatFetch<ChatDetail>({ action: "review", room, rating, body });
 export async function demo(role: Role, sector?: string) {
   try {
     await request({ action: "demo", role, sector });
