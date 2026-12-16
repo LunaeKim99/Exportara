@@ -11,6 +11,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import Brand from "@/components/ui/Brand";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import { demo, request, sectors, Role } from "@/model";
 import "./login.css";
 
@@ -75,26 +76,29 @@ export default function Login() {
       <div className="loginbox">
         <div className="between">
           <Brand showName />
-          <div
-            className="authLang"
-            data-en={en}
-            role="group"
-            aria-label={t("Bahasa", "Language")}
-          >
-            <button
-              aria-pressed={!en}
-              aria-label="Indonesia"
-              onClick={() => pickLang(false)}
+          <div className="login-utils">
+            <div
+              className="authLang"
+              data-en={en}
+              role="group"
+              aria-label={t("Bahasa", "Language")}
             >
-              ID
-            </button>
-            <button
-              aria-pressed={en}
-              aria-label="English"
-              onClick={() => pickLang(true)}
-            >
-              EN
-            </button>
+              <button
+                aria-pressed={!en}
+                aria-label="Indonesia"
+                onClick={() => pickLang(false)}
+              >
+                ID
+              </button>
+              <button
+                aria-pressed={en}
+                aria-label="English"
+                onClick={() => pickLang(true)}
+              >
+                EN
+              </button>
+            </div>
+            <ThemeToggle />
           </div>
         </div>
         <header className="authHeading">

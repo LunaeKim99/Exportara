@@ -13,6 +13,7 @@ import {
   destination,
 } from "@/model";
 import Brand from "./ui/Brand";
+import ThemeToggle from "./ui/ThemeToggle";
 import Matches from "./Matches";
 import Profile from "./Profile";
 import Documents from "./Documents";
@@ -209,6 +210,7 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
               <span>{page}</span>
             </p>
             <div className="ws-utils">
+              <ThemeToggle />
               {state?.demo && (
                 <button
                   className="swap"

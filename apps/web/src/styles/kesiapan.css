@@ -52,8 +52,8 @@
   font-size: 11px;
 }
 .step-dot.done {
-  background: var(--navy);
-  color: var(--white);
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .step-dot svg {
   width: 12px;
@@ -120,7 +120,7 @@
   flex-wrap: wrap;
   gap: 16px;
   padding: 16px 20px;
-  border: 1px solid #d3e2ec;
+  border: 1px solid var(--tint-border);
   border-radius: 14px;
   background: var(--surface-blue-soft);
 }

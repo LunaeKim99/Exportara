@@ -73,8 +73,8 @@
   background: var(--surface-blue-soft);
 }
 .rail-nav a[aria-current="page"] {
-  background: var(--navy);
-  color: var(--white);
+  background: var(--solid);
+  color: var(--on-solid);
   font-weight: 600;
 }
 .rail-count {
@@ -253,8 +253,8 @@
   font-size: 13.5px;
 }
 .workspace .btn.dark {
-  background: var(--navy);
-  color: var(--white);
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .workspace .btn.ghost {
   background: var(--white);
@@ -484,7 +484,7 @@
 }
 .step-num.done {
   background: var(--sage);
-  color: var(--white);
+  color: var(--on-sage);
 }
 .next-steps strong {
   display: block;

@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --navy: #16324f;
   --navy-deep: #091c2d;
   --blue-light: #d7e6ee;
@@ -33,4 +34,79 @@
   --action-border: var(--navy);
   --progress-on-dark: var(--yellow);
   --progress-on-light: var(--navy);
+
+  /* Solid brand surfaces stay dark in both themes, so anything painted on
+     them must use --on-solid instead of --white/--paper (which flip). */
+  --solid: #16324f;
+  --on-solid: #ffffff;
+  --on-sage: #ffffff;
+
+  /* Tints that used to be hardcoded light hex values. */
+  --tint-border: #d3e2ec;
+  --chat-out-border: #f3e2c4;
+  --yellow-border: #f0dfbd;
+  --warning-ink: #8a5a12;
+  --alert-bg: #fff2dc;
 }
+
+/* Dark theme. The inline script in the root layout toggles this class on
+   <html> before hydration, so native controls and every token flip together.
+   Note: `html.dark` is deliberately more specific than the legacy `.dark`
+   button style in site.css. */
+html.dark {
+  color-scheme: dark;
+  --navy: #e6eef5;
+  --navy-deep: #050d15;
+  --blue-light: #1b3347;
+  --paper: #0b1622;
+  --white: #101f2e;
+  --text-muted: #9fb3c2;
+  --border: #24394b;
+
+  --border-warm: #22364a;
+  --surface-warm: #172738;
+  --surface-blue-soft: #16283a;
+  --yellow-soft: #2b2418;
+  --faint: #8297a6;
+  --sage: #7fc9a4;
+  --soft-sage: #16301f;
+  --rose: #e8a08f;
+  --soft-rose: #33201c;
+
+  --solid: #1b3d5e;
+  --on-solid: #ffffff;
+  --on-sage: #08130c;
+
+  --tint-border: #24394b;
+  --chat-out-border: #3b3223;
+  --yellow-border: #4a3d26;
+  --warning-ink: #ffc16b;
+  --alert-bg: #2b2418;
+
+  background: var(--paper);
+  color: var(--navy);
+}
+
+/* Theme toggle placement: shared by the public nav, login card and workspace. */
+.login-utils {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.theme-toggle {
+  flex: none;
+}
+.floating .theme-toggle-nav {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.floating .theme-toggle-nav:hover {
+  background: #879db024;
+}
+

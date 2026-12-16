@@ -58,7 +58,7 @@
   background: var(--paper);
 }
 .consult-room[aria-current="true"] {
-  border-color: #d3e2ec;
+  border-color: var(--tint-border);
   background: var(--surface-blue-soft);
 }
 .consult-room .avatar {
@@ -211,7 +211,7 @@
 }
 .consult-messages li.mine {
   justify-self: end;
-  border: 1px solid #f3e2c4;
+  border: 1px solid var(--chat-out-border);
   background: var(--chat-out);
 }
 .consult-messages li.day-sep {
@@ -392,7 +392,7 @@
   height: 13px;
 }
 .rail-card.tip {
-  border-color: #f0dfbd;
+  border-color: var(--yellow-border);
   background: var(--yellow-soft);
 }
 .privacy-note {
