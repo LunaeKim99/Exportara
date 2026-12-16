@@ -429,6 +429,12 @@ Sembilan aktivitas (sortasi kopi, batik, pengemasan keramik, pengiriman laut, sa
 
 **Mode gelap.** Tema terang tetap menjadi default. `tokens.css` memuat blok `html.dark` yang menimpa variabel semantik yang sama (kertas, permukaan, teks, garis, aksen), bukan warna terpisah per komponen. Skrip inline kecil di `<head>` root layout menerapkan tema tersimpan sebelum paint (anti-FOUC, dibungkus `try/catch`, `suppressHydrationWarning` hanya pada `<html>`). Tombol tema (ikon Matahari/Bulan, keduanya dirender dan dipilih CSS) muncul di header workspace kedua peran, halaman masuk, dan navigasi publik; pilihan disimpan di `localStorage.theme` dan `color-scheme` ikut berubah agar kontrol bawaan browser menyesuaikan.
 
+### 5.10 Bilah sisi yang dapat diciutkan dan ring skor
+
+**Bilah sisi.** Rail workspace kedua peran kini berwarna navy (`--rail-bg`/`--rail-bg-deep`/`--on-rail` di `tokens.css`, tetap gelap di kedua tema) dengan item aktif kuning, mengikuti shell upstream. Tombol **Ciutkan/Collapse** (`<button aria-expanded>`) mengubah rail desktop menjadi rel ikon 76px: label tetap dapat diakses lewat `aria-label`/`title` pada tautan, jumlah penawaran menjadi badge di sudut ikon, dan konten utama melebar. Pilihan disimpan di `localStorage.exportara-rail` dan diterapkan sebelum paint lewat `data-rail` pada `<html>` di skrip yang sama dengan tema, dengan render pertama selalu terentang agar tidak ada mismatch hidrasi. Di layar ≤900px rail tetap menjadi bar horizontal dengan label yang dapat digulir dan tombol ciutkan disembunyikan (tidak ada overflow horizontal di 390px).
+
+**Ring skor.** Komponen ring lingkaran memakai kelas `.score-ring` (bukan `.ring`) karena utilitas `ring` Tailwind menambahkan `box-shadow` persegi 1px yang menggambar kotak di sekeliling setiap SVG lingkaran — terlihat di Ringkasan UMKM, kartu Kesiapan & FOB, dan skor pemasok buyer. Jari-jari diberi ruang 1px agar stroke tidak menempel ke tepi viewport SVG, label tengah memakai `pointer-events: none`, dan laras ujung (linecap) menjadi `butt` pada nilai 0 agar tidak menggambar titik. Aturan lama `.workspace header` kini dibatasi ke `.ws-head` agar header dalam bagian formulir dan chat tidak lagi terlukis navy dan terpotong. Baris kartu Ringkasan kini sama tinggi, dan irisan donut FOB memakai token `--fob-*` yang terbaca di mode gelap.
+
 ---
 
 ## 6. Rancangan data
