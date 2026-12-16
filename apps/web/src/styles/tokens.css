@@ -41,6 +41,15 @@
   --on-solid: #ffffff;
   --on-sage: #ffffff;
 
+  /* Workspace sidebar stays navy in both themes (like the upstream shell),
+     so it needs its own tokens instead of --navy, which flips to a light
+     text colour in dark mode. */
+  --rail-bg: #16324f;
+  --rail-bg-deep: #091c2d;
+  --on-rail: #f4f7fa;
+  --rail-muted: #b7ccdb;
+  --rail-border: rgb(255 255 255 / 0.14);
+
   /* Tints that used to be hardcoded light hex values. */
   --tint-border: #d3e2ec;
   --chat-out-border: #f3e2c4;
@@ -76,6 +85,12 @@ html.dark {
   --solid: #1b3d5e;
   --on-solid: #ffffff;
   --on-sage: #08130c;
+
+  --rail-bg: #0e2237;
+  --rail-bg-deep: #081726;
+  --on-rail: #eef4f9;
+  --rail-muted: #9fb8cc;
+  --rail-border: rgb(255 255 255 / 0.14);
 
   --tint-border: #24394b;
   --chat-out-border: #3b3223;

@@ -10,7 +10,9 @@
   min-height: 100svh;
   background: var(--paper);
   padding-bottom: 0;
+  transition: grid-template-columns 0.25s ease;
 }
+/* Navy rail, distinct from the paper canvas in both themes (upstream shell). */
 .rail {
   position: sticky;
   top: 0;
@@ -18,10 +20,12 @@
   height: 100svh;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   padding: 22px 14px 18px;
-  background: var(--white);
-  border-right: 1px solid var(--border-warm);
+  overflow: hidden;
+  background: var(--rail-bg);
+  color: var(--on-rail);
+  border-right: 1px solid var(--rail-border);
 }
 .rail-brand {
   display: flex;
@@ -31,18 +35,55 @@
   font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--navy);
+  color: var(--on-rail);
 }
 .rail-brand > a:last-child {
-  color: var(--navy);
+  color: var(--on-rail);
 }
 .rail-brand .mark {
   width: 36px;
   height: 36px;
+  flex: none;
   background: none;
   border: 0;
   backdrop-filter: none;
-  color: var(--navy);
+  color: var(--on-rail);
+}
+.rail-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--rail-border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--on-rail);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.rail-toggle:hover {
+  background: rgb(255 255 255 / 0.09);
+}
+.rail-toggle:focus-visible,
+.rail-nav a:focus-visible {
+  outline-color: var(--yellow);
+}
+.rail-toggle svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+/* Both icons render (ThemeToggle pattern); CSS picks from the pre-paint
+   data-rail state so a saved preference never flashes the wrong icon. */
+.rail-icon-open {
+  display: none;
+}
+html[data-rail="collapsed"] .rail-icon-close {
+  display: none;
+}
+html[data-rail="collapsed"] .rail-icon-open {
+  display: block;
 }
 .rail-section {
   margin: 2px 8px 0;
@@ -50,7 +91,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--rail-muted);
 }
 .rail-nav {
   display: flex;
@@ -58,35 +99,57 @@
   gap: 2px;
 }
 .rail-nav a {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   min-height: 44px;
   padding: 0 12px;
   border-radius: 12px;
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--navy);
+  color: var(--on-rail);
+}
+.rail-nav a svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  opacity: 0.88;
+}
+.rail-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .rail-nav a:hover {
-  background: var(--surface-blue-soft);
+  background: rgb(255 255 255 / 0.09);
+  color: var(--on-rail);
 }
 .rail-nav a[aria-current="page"] {
-  background: var(--solid);
-  color: var(--on-solid);
-  font-weight: 600;
+  background: var(--yellow);
+  color: var(--rail-bg);
+  font-weight: 700;
+}
+.rail-nav a[aria-current="page"] svg {
+  opacity: 1;
 }
 .rail-count {
   display: grid;
   place-items: center;
+  flex: none;
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--yellow);
-  color: var(--navy);
+  color: var(--rail-bg);
   font-size: 11px;
+}
+.rail-nav a[aria-current="page"] .rail-count {
+  background: var(--rail-bg);
+  color: var(--yellow);
 }
 .rail-foot {
   margin-top: auto;
@@ -96,9 +159,10 @@
   align-items: center;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border-warm);
+  border: 1px solid var(--rail-border);
   border-radius: 14px;
-  background: var(--paper);
+  background: var(--rail-bg-deep);
+  color: var(--on-rail);
 }
 .identity strong {
   display: block;
@@ -109,7 +173,7 @@
   display: block;
   margin-top: 2px;
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--rail-muted);
 }
 .avatar {
   display: grid;
@@ -122,6 +186,62 @@
   color: var(--navy);
   font-size: 12.5px;
   font-weight: 700;
+}
+/* The rail avatar sits on navy, so scope the light-on-dark treatment there
+   instead of restyling every avatar (match rows keep the warm surface). */
+.rail .avatar {
+  background: rgb(255 255 255 / 0.14);
+  color: var(--on-rail);
+}
+/* Collapsed icon rail (desktop only; the <=900px top bar keeps labels).
+   Driven by <html data-rail> so the saved preference applies pre-paint. */
+@media (min-width: 901px) {
+  html[data-rail="collapsed"] .workspace {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  html[data-rail="collapsed"] .rail {
+    padding: 22px 10px 18px;
+    align-items: stretch;
+  }
+  html[data-rail="collapsed"] .rail-brand {
+    justify-content: center;
+    padding: 0;
+  }
+  html[data-rail="collapsed"] .rail-brand-name,
+  html[data-rail="collapsed"] .rail-section,
+  html[data-rail="collapsed"] .rail-toggle-label,
+  html[data-rail="collapsed"] .rail-label,
+  html[data-rail="collapsed"] .rail-id-text {
+    display: none;
+  }
+  html[data-rail="collapsed"] .rail-toggle {
+    justify-content: center;
+    padding: 0;
+  }
+  html[data-rail="collapsed"] .rail-nav a {
+    justify-content: center;
+    padding: 0;
+  }
+  html[data-rail="collapsed"] .rail-count {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+  html[data-rail="collapsed"] .identity {
+    justify-content: center;
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace,
+  .rail-nav a,
+  .rail-toggle {
+    transition: none;
+  }
 }
 
 .workspace-main {
@@ -687,12 +807,16 @@
     padding: 8px 12px;
     overflow: hidden;
     border-right: 0;
-    border-bottom: 1px solid var(--border-warm);
+    border-bottom: 1px solid var(--rail-border);
   }
   .rail-brand span,
   .rail-brand > a:last-child,
   .rail-section,
+  .rail-toggle,
   .rail-foot {
+    display: none;
+  }
+  .rail-nav a svg {
     display: none;
   }
   .rail-brand {
@@ -704,6 +828,10 @@
     gap: 4px;
     padding-bottom: 2px;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .rail-nav::-webkit-scrollbar {
+    display: none;
   }
   .rail-nav a {
     min-height: 40px;

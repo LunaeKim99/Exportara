@@ -1,6 +1,27 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowRight, ArrowLeftRight, LogOut, RefreshCw } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowLeftRight,
+  ClipboardCheck,
+  ClipboardList,
+  FileText,
+  Gauge,
+  Globe,
+  Inbox,
+  LayoutDashboard,
+  LayoutGrid,
+  LogOut,
+  MessagesSquare,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  Send,
+  Store,
+  User,
+  Users,
+} from "lucide-react";
 import { readiness } from "@exportara/matching";
 import {
   chatConsult,
@@ -44,6 +65,11 @@ const tabs = {
   ],
 };
 
+const tabIcons = {
+  umkm: [LayoutGrid, Gauge, Users, Send, FileText, Globe, MessagesSquare],
+  buyer: [LayoutDashboard, ClipboardList, Store, Inbox, Package, User, MessagesSquare],
+};
+
 const subtitles: Record<Role, Record<string, string>> = {
   umkm: {
     "": "Kelola profil, pembeli dan penawaran ekspor.",
@@ -70,7 +96,25 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
     base = destination(role);
   const [state, setState] = useState<State>(),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    // Server and first client render are always expanded; the pre-paint
+    // script in the root layout has already applied a saved collapsed
+    // preference via <html data-rail>, so syncing here cannot mismatch.
+    [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    if (document.documentElement.dataset.rail === "collapsed")
+      setCollapsed(true);
+  }, []);
+  function toggleRail() {
+    const next = !collapsed;
+    setCollapsed(next);
+    document.documentElement.dataset.rail = next ? "collapsed" : "expanded";
+    try {
+      localStorage.setItem("exportara-rail", next ? "collapsed" : "expanded");
+    } catch {
+      // Storage may be unavailable; the rail still toggles for this page.
+    }
+  }
   const items = tabs[role],
     index = items.findIndex(([id]) => id === tab);
   const href = (i: number) => base + (i ? "/" + items[i][0] : "");
@@ -163,24 +207,71 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
       <aside className="rail" aria-label={en ? "Workspace" : "Ruang kerja"}>
         <div className="rail-brand">
           <Brand />
-          <a href="/">EXPORTARA</a>
+          <a href="/" className="rail-brand-name" aria-label="Exportara">
+            EXPORTARA
+          </a>
         </div>
+        <button
+          type="button"
+          className="rail-toggle"
+          aria-expanded={!collapsed}
+          aria-controls="workspace-rail"
+          aria-label={
+            collapsed
+              ? en
+                ? "Expand sidebar"
+                : "Perluas bilah sisi"
+              : en
+                ? "Collapse sidebar"
+                : "Ciutkan bilah sisi"
+          }
+          title={
+            collapsed
+              ? en
+                ? "Expand sidebar"
+                : "Perluas bilah sisi"
+              : en
+                ? "Collapse sidebar"
+                : "Ciutkan bilah sisi"
+          }
+          onClick={toggleRail}
+        >
+          <PanelLeftClose
+            aria-hidden="true"
+            className="rail-toggle-icon rail-icon-close"
+          />
+          <PanelLeftOpen
+            aria-hidden="true"
+            className="rail-toggle-icon rail-icon-open"
+          />
+          <span className="rail-toggle-label">
+            {en ? "Collapse" : "Ciutkan"}
+          </span>
+        </button>
         <p className="rail-section">
           {en ? "Buyer workspace" : "Ruang kerja UMKM"}
         </p>
-        <nav className="rail-nav" aria-label={en ? "Sections" : "Menu"}>
-          {items.map(([id, name], i) => (
-            <a
-              key={id}
-              aria-current={tab === id ? "page" : undefined}
-              href={href(i)}
-            >
-              <span>{name}</span>
-              {id === (en ? "proposals" : "penawaran") && attention > 0 && (
-                <b className="rail-count">{attention}</b>
-              )}
-            </a>
-          ))}
+        <nav className="rail-nav" id="workspace-rail" aria-label={en ? "Sections" : "Menu"}>
+          {items.map(([id, name], i) => {
+            const Icon = tabIcons[role][i];
+            const count =
+              id === (en ? "proposals" : "penawaran") && attention > 0
+                ? attention
+                : 0;
+            return (
+              <a
+                key={id}
+                aria-current={tab === id ? "page" : undefined}
+                aria-label={count ? `${name}, ${count}` : name}
+                title={name}
+                href={href(i)}
+              >
+                <Icon aria-hidden="true" />
+                <span className="rail-label">{name}</span>
+                {count > 0 && <b className="rail-count">{count}</b>}
+              </a>
+            );
+          })}
         </nav>
         <div className="rail-foot">
           <div className="identity">
@@ -192,7 +283,7 @@ export default function Workspace({ role, tab }: { role: Role; tab: string }) {
                 .join("")
                 .toUpperCase() || "EX"}
             </span>
-            <div>
+            <div className="rail-id-text">
               <strong>{state?.me.name ?? "Exportara"}</strong>
               <small>
                 {en ? "Buyer / Importer" : "UMKM / Eksportir"}
