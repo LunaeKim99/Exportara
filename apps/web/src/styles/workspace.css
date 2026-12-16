@@ -112,7 +112,9 @@ legend {
   width: min(1020px, 92%);
   margin: auto;
 }
-.workspace header {
+/* Scoped to the page header: a bare `.workspace header` also hit nested
+   section/chat headers inside the workspace, painting them navy. */
+.workspace .ws-head {
   background: var(--solid);
   color: var(--on-solid);
   padding: 25px 0 72px;
@@ -280,7 +282,7 @@ progress::-webkit-progress-value {
     width: 35px;
     height: 35px;
   }
-  .workspace header .between {
+  .workspace .ws-head .between {
     font-size: 13px;
     gap: 4px;
     flex-wrap: wrap;
@@ -295,7 +297,7 @@ progress::-webkit-progress-value {
     border-top: 1px solid var(--border);
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
-  .workspace header {
+  .workspace .ws-head {
     padding-bottom: 35px;
     margin-bottom: 20px;
   }

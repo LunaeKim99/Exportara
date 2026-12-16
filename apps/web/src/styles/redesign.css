@@ -441,40 +441,49 @@ html[data-rail="collapsed"] .rail-icon-open {
   font-size: 13px;
 }
 
-/* Score ring */
-.ring {
+/* Score ring. Named .score-ring because Tailwind's .ring utility draws a
+   square box-shadow around the element (see Ring.tsx). */
+.score-ring {
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
+  aspect-ratio: 1;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
-.ring svg {
+.score-ring svg {
   position: absolute;
   inset: 0;
+  display: block;
+  overflow: visible;
 }
-.ring-track {
+.score-ring-track {
   stroke: var(--score-track);
 }
-.ring-arc {
+.score-ring-arc {
   stroke: var(--score-arc);
   transition: stroke-dasharray 0.4s ease;
 }
-.ring-yellow .ring-arc {
+.score-ring-yellow .score-ring-arc {
   stroke: var(--yellow);
 }
-.ring-center {
+.score-ring-center {
   position: relative;
   display: grid;
   justify-items: center;
+  max-width: 72%;
   line-height: 1.05;
   text-align: center;
+  pointer-events: none;
 }
-.ring-center b {
+.score-ring-center b {
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
-.ring-center small {
+.score-ring-center small {
   margin-top: 3px;
   font-size: 8.5px;
   font-weight: 600;
@@ -482,13 +491,13 @@ html[data-rail="collapsed"] .rail-icon-open {
   text-transform: uppercase;
   color: var(--faint);
 }
-.ring-lg .ring-center b {
+.score-ring-lg .score-ring-center b {
   font-size: 34px;
 }
-.ring-sm .ring-center b {
+.score-ring-sm .score-ring-center b {
   font-size: 12.5px;
 }
-.ring-sm .ring-center small {
+.score-ring-sm .score-ring-center small {
   display: none;
 }
 
@@ -558,7 +567,8 @@ html[data-rail="collapsed"] .rail-icon-open {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: 18px;
-  align-items: start;
+  /* Stretch so the product tile and quick actions in a row share a baseline. */
+  align-items: stretch;
 }
 .ready-hero {
   grid-column: 1 / -1;
@@ -682,7 +692,7 @@ html[data-rail="collapsed"] .rail-icon-open {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
 .attention ul {
   display: grid;

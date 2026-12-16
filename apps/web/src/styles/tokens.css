@@ -50,6 +50,12 @@
   --rail-muted: #b7ccdb;
   --rail-border: rgb(255 255 255 / 0.14);
 
+  /* FOB donut slices (were hardcoded hex in Profile.tsx, unreadable dark). */
+  --fob-1: #16324f;
+  --fob-2: #7899b6;
+  --fob-3: #b9cfdf;
+  --fob-4: #ffc16b;
+
   /* Tints that used to be hardcoded light hex values. */
   --tint-border: #d3e2ec;
   --chat-out-border: #f3e2c4;
@@ -91,6 +97,11 @@ html.dark {
   --on-rail: #eef4f9;
   --rail-muted: #9fb8cc;
   --rail-border: rgb(255 255 255 / 0.14);
+
+  --fob-1: #8fb8dd;
+  --fob-2: #6f97b8;
+  --fob-3: #39566e;
+  --fob-4: #ffc16b;
 
   --tint-border: #24394b;
   --chat-out-border: #3b3223;

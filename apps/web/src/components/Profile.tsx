@@ -15,7 +15,7 @@ const CERT_SUGGESTIONS = [
 ];
 const STEP_LABELS = ["Produk", "Kapasitas & harga", "Dokumen", "Publikasi"];
 const FOB_LABELS = ["HPP", "Kemasan", "Pengiriman", "Margin"];
-const FOB_COLORS = ["#16324f", "#7899b6", "#b9cfdf", "#ffc16b"];
+const FOB_COLORS = ["var(--fob-1)", "var(--fob-2)", "var(--fob-3)", "var(--fob-4)"];
 
 // Split the existing readiness questions into four near-equal steps so the
 // stepper never introduces a second source of truth.
