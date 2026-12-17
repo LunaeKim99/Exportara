@@ -55,7 +55,7 @@ Inti nilai yang harus terlihat dalam demo: **tidak ada satu pun langkah yang mel
 |---|---|---|---|---|---|
 | 1 | `/login` | Pilih UMKM, masuk atau klik Demo UMKM | Buat sesi 7 hari, cookie httpOnly | Sesi aktif | — |
 | 2 | `/dashboard/kesiapan` | Pilih sektor, isi profil, centang kesiapan, hitung FOB | Validasi profil, hitung skor dan FOB | Profil, skor, kekurangan, FOB USD/unit | "Apa yang kurang?" dan "Kenapa FOB saya segini?" |
-| 3 | `/dashboard/pasar` | Pilih kode HS, lihat tujuan teratas | Ambil data pasar tersimpan + sumber | Daftar negara, nilai ekspor, tanggal | "Negara mana yang cocok untuk HS ini?" |
+| 3 | `/dashboard/pasar` | Cari/saring kode HS, negara, kelompok; urutkan; buka rincian | Ambil data pasar tersimpan + sumber | Kartu pasar, tabel 5 tujuan, tanggal | "Negara mana yang cocok untuk HS ini?" |
 | 4 | `/dashboard/pembeli` | Lihat peringkat buyer, buka rincian 5 komponen | Skor seluruh kandidat, jelaskan komponen | Daftar buyer terurut + alasan | "Kenapa skor buyer ini rendah?" |
 | 5 | `/dashboard/dokumen` | Pilih buyer, periksa spec sheet & draf PI, cetak | Buat snapshot profil, render dokumen | Dokumen siap | "Dokumen apa yang perlu saya siapkan?" |
 | 6 | `/dashboard/penawaran` | Kirim penawaran, pantau status | Validasi kepemilikan & versi, simpan snapshot | Penawaran berstatus `Sent` | "Apa langkah setelah mengirim penawaran?" |
@@ -233,7 +233,11 @@ Data tersimpan per kode HS: tahun, deskripsi, lima negara tujuan teratas beserta
 
 **Tampilan wajib:**
 
-- Pilih HS; tampilkan sumber + tanggal.
+- Cari produk/kode HS/negara tujuan, saring menurut kelompok produk dan negara tujuan, dan urutkan menurut nilai lima tujuan, tujuan teratas, nama, atau kode HS. Semua angka berasal dari `exports.json`; tidak ada statistik tambahan yang dikarang.
+- Kartu per kode HS menampilkan total nilai lima tujuan (format `id-ID`), tujuan teratas beserta bagiannya, batang visual lima tujuan, dan "indeks nilai" relatif terhadap total terbesar di dataset (0–100, dilabeli di UI sebagai perbandingan dataset, bukan prediksi permintaan).
+- Rincian per kartu (dapat diperluas dengan tombol `aria-expanded`) menampilkan tabel lima tujuan beserta nilai dan bagiannya, plus sumber UN Comtrade dan tanggal pemeriksaan. Kartu dengan kode HS profil ditandai "Kode profilmu" dan terbuka secara default.
+- Jembatan aksi: "Pakai untuk profil" menuju `/dashboard/kesiapan?sector=…` (pengelompokan editorial dari label produk ke sektor, hanya untuk saringan) dan "Lihat pembeli terkait" menuju `/dashboard/pembeli`. Bagian kebutuhan pembeli menurut negara tetap ditampilkan di bawah kartu.
+- Keadaan kosong menampilkan pesan dan tombol "Atur ulang saringan".
 - Tandai jika HS profil berbeda dari HS yang ditampilkan.
 - Ringkasan otomatis dari data tersimpan, misalnya: "Lima tujuan teratas mencakup X% dari nilai yang ditampilkan; tujuan terbesar adalah Y."
 - Ringkasan harus bisa dilacak ke angka asalnya. Jika memakai model, model hanya memparafrasekan angka yang sudah ada.
