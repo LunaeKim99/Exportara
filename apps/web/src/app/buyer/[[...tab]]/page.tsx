@@ -9,7 +9,14 @@ export default async function Page({
   if (
     tab &&
     (tab.length > 1 ||
-      !["brief", "suppliers", "proposals", "samples", "account"].includes(
+      ![
+        "brief",
+        "suppliers",
+        "proposals",
+        "samples",
+        "account",
+        "chat",
+      ].includes(
         tab[0],
       ))
   )

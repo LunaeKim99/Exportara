@@ -6,25 +6,36 @@ const recent = new Map<string, number>();
 export async function POST(r: NextRequest) {
   const reply = (answer: string, status = 200) =>
     Response.json({ answer }, { status });
+  if (
+    !r.headers.get("content-type")?.includes("application/json") ||
+    r.headers.get("sec-fetch-site") === "cross-site"
+  )
+    return reply("Invalid request", 400);
   const token = createHash("sha256")
     .update(r.cookies.get("session")?.value || "")
     .digest("hex");
-  const [session] = await transaction((q) =>
-    q(
-      "SELECT account FROM sessions WHERE token=? AND expiry>?",
-      token,
-      new Date().toISOString(),
-    ),
-  );
+  let session: Record<string, string> | undefined;
+  try {
+    [session] = await transaction((q) =>
+      q(
+        "SELECT account FROM sessions WHERE token=? AND expiry>?",
+        token,
+        new Date().toISOString(),
+      ),
+    );
+  } catch (e) {
+    console.error(e);
+    return reply("Gagal membaca data / Storage error", 500);
+  }
   if (!session) return reply("Masuk untuk membuka panduan.", 401);
+  const body = await r.json().catch(() => null);
+  if (typeof body?.q !== "string" || body.q.length > 300)
+    return reply("Pertanyaan tidak valid.", 400);
   const now = Date.now();
   for (const [id, time] of recent) if (now - time > 3000) recent.delete(id);
   if (recent.has(session.account))
     return reply("Tunggu beberapa detik sebelum mencoba lagi.", 429);
   recent.set(session.account, now);
-  const body = await r.json().catch(() => null);
-  if (typeof body?.q !== "string" || body.q.length > 300)
-    return reply("Pertanyaan tidak valid.", 400);
   const words = new Set(body.q.toLowerCase().split(/\W+/));
   const candidates = guide
     .map(([title, terms, text]) => ({

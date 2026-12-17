@@ -161,6 +161,44 @@
 .authRoles .btn:not(:disabled):hover svg:last-child {
   transform: translateX(3px);
 }
+.authRole {
+  display: grid;
+  gap: 8px;
+}
+
+/* Secondary demo entry: under each role card and below the sign-in form. */
+.authDemo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background 0.24s var(--ease),
+    border-color 0.24s var(--ease),
+    color 0.24s var(--ease);
+}
+.authDemo:not(:disabled):hover {
+  background: var(--blue-light);
+  border-color: var(--navy);
+  color: var(--navy-deep);
+}
+.authDemo:disabled {
+  opacity: 0.6;
+}
+.authDemo svg {
+  width: 16px;
+}
+.loginbox form + .authDemo {
+  margin-top: 18px;
+}
 
 .loginbox form {
   gap: 16px;
@@ -170,7 +208,7 @@
 }
 .loginbox form input {
   min-height: 48px;
-  border-color: #9caeba;
+  border-color: var(--border);
 }
 /* The wrapper owns the label gap so the reveal button matches the field box exactly. */
 .authPassword {
@@ -189,7 +227,7 @@
   min-height: 0;
   padding: 0;
   border-radius: 0 8px 8px 0;
-  color: #73909f;
+  color: var(--faint);
   transition: color 0.22s var(--ease);
 }
 .authPassword button:hover {
@@ -226,8 +264,8 @@
   gap: 10px;
   font-size: 15px;
   font-weight: 650;
-  color: var(--white);
-  background: var(--navy);
+  color: var(--on-solid);
+  background: var(--solid);
   transition:
     background 0.22s var(--ease),
     box-shadow 0.22s var(--ease),

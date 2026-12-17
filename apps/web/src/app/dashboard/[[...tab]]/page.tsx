@@ -9,7 +9,14 @@ export default async function Page({
   if (
     tab &&
     (tab.length > 1 ||
-      !["kesiapan", "pembeli", "penawaran", "dokumen", "pasar"].includes(
+      ![
+        "kesiapan",
+        "pembeli",
+        "penawaran",
+        "dokumen",
+        "pasar",
+        "chat",
+      ].includes(
         tab[0],
       ))
   )

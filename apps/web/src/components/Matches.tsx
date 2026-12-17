@@ -3,15 +3,18 @@ import { useRef, useState } from "react";
 import { Account, State } from "@/model";
 import { matcher, weights } from "@exportara/matching";
 import { ArrowRight, X } from "lucide-react";
+import SupplierCatalog from "./SupplierCatalog";
 
 export default function Matches({
   state,
   send,
+  consult,
   busy,
   error,
 }: {
   state: State;
   send: (data: object) => void;
+  consult: (id: string) => void;
   busy: boolean;
   error: string;
 }) {
@@ -23,9 +26,13 @@ export default function Matches({
     recipient: Account;
     id: string;
   }>();
+  if (buyer)
+    return (
+      <SupplierCatalog state={state} consult={consult} busy={busy} />
+    );
   const compare = matcher(members.map((x) => x.profile!));
   const matches = members
-    .filter((x) => x.role !== me.role && x.profile!.sector === p.sector)
+    .filter((x) => x.role !== me.role)
     .map((account) => {
       const s = buyer ? account.profile! : p,
         b = buyer ? p : account.profile!;
@@ -38,13 +45,22 @@ export default function Matches({
   const labels = buyer
     ? ["HS code", "Description", "Capacity", "Certificates", "FOB price"]
     : ["Kode HS", "Deskripsi", "Kapasitas", "Sertifikasi", "Harga FOB"];
+  const simulated =
+    !state.demo && members.some((x) => x.source === "simulasi");
   return (
     <>
+      {simulated && (
+        <div className="surface" role="note">
+          {buyer
+            ? "No verified supplier profiles are loaded yet, so the list below is clearly labelled simulation data for the demo."
+            : "Data pembeli terverifikasi belum tersedia, jadi daftar di bawah adalah data simulasi yang diberi label jelas untuk demo."}
+        </div>
+      )}
       {!matches.length && (
         <div className="surface">
           {buyer
-            ? "No supplier has listed a product in this sector yet."
-            : "Belum ada pembeli terdaftar dengan kebutuhan di sektor ini."}
+            ? "No supplier has listed a product yet."
+            : "Belum ada pembeli terdaftar."}
         </div>
       )}
       {matches.map(({ account, total, points, missing, s, b }) => (
@@ -69,6 +85,11 @@ export default function Matches({
             </strong>
           </div>
           <h3>{account.profile!.product}</h3>
+          {account.profile!.sector !== p.sector && (
+            <p className="eyebrow">
+              {buyer ? "Different sector" : "Sektor berbeda"}
+            </p>
+          )}
           <p>{account.profile!.description}</p>
           <div className="breakdown">
             {points.map((x, i) => (
@@ -133,17 +154,27 @@ export default function Matches({
               )}
             </p>
           )}
-          {!buyer && !account.source && (
+          <div className="flex flex-wrap gap-3 mt-4">
             <button
               className="btn"
-              onClick={() => {
-                setSelected({ recipient: account, id: crypto.randomUUID() });
-                panel.current!.showModal();
-              }}
+              disabled={busy}
+              onClick={() => consult(account.id)}
             >
-              Ajukan penawaran <ArrowRight />
+              {buyer ? "Consult" : "Konsultasi"} <ArrowRight />
             </button>
-          )}
+            {!buyer && !account.source && (
+              <button
+                className="btn"
+                disabled={busy}
+                onClick={() => {
+                  setSelected({ recipient: account, id: crypto.randomUUID() });
+                  panel.current!.showModal();
+                }}
+              >
+                Ajukan penawaran <ArrowRight />
+              </button>
+            )}
+          </div>
         </article>
       ))}
       <dialog className="offerbox" ref={panel}>

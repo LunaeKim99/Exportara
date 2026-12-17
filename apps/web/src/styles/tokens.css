@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --navy: #16324f;
   --navy-deep: #091c2d;
   --blue-light: #d7e6ee;
@@ -8,6 +9,24 @@
   --text-muted: #485e6b;
   --border: #cbd6e0;
 
+  /* Warm neutrals and soft tints added by the workspace redesign.
+     The original brand values above are kept unchanged. */
+  --border-warm: #e6e3d9;
+  --surface-warm: #f4f0e6;
+  --surface-blue-soft: #edf3f7;
+  --yellow-soft: #fff3de;
+  --faint: #8a9aa4;
+  --sage: #2f6b4f;
+  --soft-sage: #e7f0e9;
+  --rose: #a24b3a;
+  --soft-rose: #f8e8e3;
+
+  /* Semantic aliases: one name per role, reused by every screen. */
+  --score-track: var(--blue-light);
+  --score-arc: var(--navy);
+  --chat-in: var(--surface-blue-soft);
+  --chat-out: var(--yellow-soft);
+
   --background: var(--paper);
   --foreground: var(--navy);
   --action-bg: var(--yellow);
@@ -15,4 +34,105 @@
   --action-border: var(--navy);
   --progress-on-dark: var(--yellow);
   --progress-on-light: var(--navy);
+
+  /* Solid brand surfaces stay dark in both themes, so anything painted on
+     them must use --on-solid instead of --white/--paper (which flip). */
+  --solid: #16324f;
+  --on-solid: #ffffff;
+  --on-sage: #ffffff;
+
+  /* Workspace sidebar stays navy in both themes (like the upstream shell),
+     so it needs its own tokens instead of --navy, which flips to a light
+     text colour in dark mode. */
+  --rail-bg: #16324f;
+  --rail-bg-deep: #091c2d;
+  --on-rail: #f4f7fa;
+  --rail-muted: #b7ccdb;
+  --rail-border: rgb(255 255 255 / 0.14);
+
+  /* FOB donut slices (were hardcoded hex in Profile.tsx, unreadable dark). */
+  --fob-1: #16324f;
+  --fob-2: #7899b6;
+  --fob-3: #b9cfdf;
+  --fob-4: #ffc16b;
+
+  /* Tints that used to be hardcoded light hex values. */
+  --tint-border: #d3e2ec;
+  --chat-out-border: #f3e2c4;
+  --yellow-border: #f0dfbd;
+  --warning-ink: #8a5a12;
+  --alert-bg: #fff2dc;
 }
+
+/* Dark theme. The inline script in the root layout toggles this class on
+   <html> before hydration, so native controls and every token flip together.
+   Note: `html.dark` is deliberately more specific than the legacy `.dark`
+   button style in site.css. */
+html.dark {
+  color-scheme: dark;
+  --navy: #e6eef5;
+  --navy-deep: #050d15;
+  --blue-light: #1b3347;
+  --paper: #0b1622;
+  --white: #101f2e;
+  --text-muted: #9fb3c2;
+  --border: #24394b;
+
+  --border-warm: #22364a;
+  --surface-warm: #172738;
+  --surface-blue-soft: #16283a;
+  --yellow-soft: #2b2418;
+  --faint: #8297a6;
+  --sage: #7fc9a4;
+  --soft-sage: #16301f;
+  --rose: #e8a08f;
+  --soft-rose: #33201c;
+
+  --solid: #1b3d5e;
+  --on-solid: #ffffff;
+  --on-sage: #08130c;
+
+  --rail-bg: #0e2237;
+  --rail-bg-deep: #081726;
+  --on-rail: #eef4f9;
+  --rail-muted: #9fb8cc;
+  --rail-border: rgb(255 255 255 / 0.14);
+
+  --fob-1: #8fb8dd;
+  --fob-2: #6f97b8;
+  --fob-3: #39566e;
+  --fob-4: #ffc16b;
+
+  --tint-border: #24394b;
+  --chat-out-border: #3b3223;
+  --yellow-border: #4a3d26;
+  --warning-ink: #ffc16b;
+  --alert-bg: #2b2418;
+
+  background: var(--paper);
+  color: var(--navy);
+}
+
+/* Theme toggle placement: shared by the public nav, login card and workspace. */
+.login-utils {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.theme-toggle {
+  flex: none;
+}
+.floating .theme-toggle-nav {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  margin: 0 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.floating .theme-toggle-nav:hover {
+  background: #879db024;
+}
+

@@ -9,6 +9,7 @@
     "dev": "npm run dev -w apps/web",
     "start": "npm run start -w apps/web",
     "build": "npm run build -w apps/web",
+    "typecheck": "npm run typecheck -w apps/web",
     "test": "node --test packages/matching/tests/matching.test.mjs"
   },
   "engines": {

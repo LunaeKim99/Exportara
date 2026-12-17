@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Listing, Proposal } from "@/model";
 import { Printer } from "lucide-react";
 export default function Documents({
@@ -16,6 +16,7 @@ export default function Documents({
   const [invoice, setInvoice] = useState(false),
     [quantity, setQuantity] = useState(offer?.quantity || p.volume),
     [to, setTo] = useState(offer?.toName || "");
+  const sheet = useRef<HTMLElement>(null);
   const valid =
     !invoice ||
     (Number.isInteger(quantity) &&
@@ -40,16 +41,22 @@ export default function Documents({
         <button
           disabled={!valid}
           className="chip"
-          onClick={(e) => {
-            const panel =
-              e.currentTarget.parentElement!.parentElement!.querySelector(
-                ".sheet",
-              )!;
+          onClick={() => {
+            const panel = sheet.current;
+            if (!panel) return;
             const copy = panel.cloneNode(true) as HTMLElement;
             copy.id = "paper";
             document.body.append(copy);
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            const cleanup = () => {
+              clearTimeout(timer);
+              copy.remove();
+              window.removeEventListener("afterprint", cleanup);
+            };
+            window.addEventListener("afterprint", cleanup, { once: true });
             window.print();
-            copy.remove();
+            // Fallback for browsers that never fire afterprint.
+            timer = setTimeout(cleanup, 60_000);
           }}
         >
           <Printer />
@@ -78,7 +85,7 @@ export default function Documents({
           </label>
         </div>
       )}
-      <article className="sheet" lang="en">
+      <article className="sheet" lang="en" ref={sheet}>
         <div className="eyebrow">{company} · Indonesia</div>
         <h2>
           {invoice ? "Proforma invoice · Draft" : "Product specification"}

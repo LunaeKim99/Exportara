@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Class-based dark theme: the root layout toggles `dark` on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
 :root {
   font-family: "Plus Jakarta Sans Variable", sans-serif;
   color: var(--navy);
@@ -63,8 +65,8 @@ a svg {
 }
 .dark,
 .enter {
-  background: var(--navy);
-  color: white;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 .btn.dark:hover,
 .enter:hover {
@@ -82,8 +84,8 @@ a svg {
 .mark,
 .floating nav,
 .navpanel {
-  background: rgba(250, 249, 245, 0.94);
-  border: 1px solid #16324f17;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--navy) 9%, transparent);
   border-radius: 15px;
   color: var(--navy);
   backdrop-filter: blur(14px);
@@ -123,14 +125,14 @@ a svg {
   box-shadow:
     0 4px 18px #091c2d12,
     inset 0 0 0 1px #ffffff6b;
-  background: #faf9f5db;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
   transition:
     color 0.32s,
     background 0.32s;
 }
 .floating.onDark nav {
   background: #091c2dd9;
-  color: var(--paper);
+  color: var(--on-solid);
   border-color: #ffffff38;
 }
 .floating nav {
@@ -167,7 +169,7 @@ dialog::backdrop {
   overscroll-behavior: contain;
   padding: 12px 22px;
   border-radius: 24px;
-  background: #faf9f5fa;
+  background: color-mix(in srgb, var(--paper) 98%, transparent);
   box-shadow: 0 14px 52px #091c2d30;
   --from: -10px;
 }
@@ -359,8 +361,8 @@ html[lang="en"] .hero h1 {
   flex-direction: column;
   align-items: start;
   padding: clamp(16px, 2vw, 34px);
-  color: var(--paper);
-  background: var(--navy);
+  color: var(--on-solid);
+  background: var(--solid);
   line-height: 1.15;
 }
 .otherSectorTile strong {
@@ -657,7 +659,7 @@ html:has(.landing) {
 /* One uninterrupted photographic scene with a fixed reading position. */
 #steps {
   background: var(--navy-deep);
-  color: var(--paper);
+  color: var(--on-solid);
 }
 #steps[data-pinned="true"] {
   height: 304vh;
@@ -766,7 +768,7 @@ html:has(.landing) {
 /* The photographic call to action and information columns form one footer. */
 .siteFooter {
   background: var(--navy-deep);
-  color: var(--paper);
+  color: var(--on-solid);
   --foot: 8vw;
 }
 #buyers {
@@ -857,7 +859,7 @@ html:has(.landing) {
   letter-spacing: -0.05em;
 }
 .footerBrand .mark {
-  color: var(--paper);
+  color: var(--on-solid);
 }
 .footerBrand .mark i {
   width: 100%;
@@ -877,7 +879,7 @@ html:has(.landing) {
   margin: 0 var(--foot, 8vw);
   padding: 22px 0 40px;
   border-color: #ffffff38;
-  color: var(--paper);
+  color: var(--on-solid);
 }
 .pageFooter .footerHome {
   display: inline-flex;
@@ -935,7 +937,7 @@ html:has(.landing) {
   font-weight: 550;
 }
 .pageFooter.onDark .footerLegal a {
-  color: var(--paper);
+  color: var(--on-solid);
 }
 @media (max-width: 900px) {
   .floating {

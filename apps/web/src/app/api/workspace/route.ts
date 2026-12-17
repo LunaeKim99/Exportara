@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   createHash,
+  scrypt,
   scryptSync,
   randomBytes,
   randomUUID,
   timingSafeEqual,
 } from "node:crypto";
+import { promisify } from "node:util";
 import { z } from "zod";
 import { transaction, Query } from "@/server/db";
 import { references } from "@/server/references";
@@ -13,7 +15,34 @@ import { sample } from "@/server/demo";
 import { questions, sectors, Account, Role, Proposal } from "@/model";
 
 export const runtime = "nodejs";
+const scryptAsync = promisify(scrypt) as (
+  password: string,
+  salt: string,
+  keylen: number,
+) => Promise<Buffer>;
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
+// Simple per-process throttle for credential endpoints. Not shared across
+// instances, but stops trivial brute force in a single deployment.
+const attempts = new Map<string, { count: number; reset: number }>();
+const WINDOW = 60_000,
+  MAX_ATTEMPTS = 10,
+  DUMMY_SALT = "00000000-0000-4000-8000-000000000000",
+  DUMMY_HASH = Buffer.alloc(64);
+function limit(key: string) {
+  const now = Date.now();
+  if (attempts.size > 5000)
+    for (const [k, v] of attempts) if (v.reset < now) attempts.delete(k);
+  const entry = attempts.get(key);
+  if (!entry || entry.reset < now) {
+    attempts.set(key, { count: 1, reset: now + WINDOW });
+    return;
+  }
+  if (++entry.count > MAX_ATTEMPTS)
+    throw new Problem(
+      "Terlalu banyak percobaan. Coba lagi nanti / Too many attempts. Try again later.",
+      429,
+    );
+}
 const short = z.string().trim().min(1).max(120);
 const sector = z.string().refine((id) => sectors.some((s) => s.id === id));
 const role = z.enum(["umkm", "buyer"]);
@@ -76,7 +105,9 @@ async function handle(r: NextRequest) {
     const cookie = {
       httpOnly: true,
       sameSite: "lax" as const,
-      secure: r.nextUrl.protocol === "https:",
+      secure:
+        r.nextUrl.protocol === "https:" ||
+        r.headers.get("x-forwarded-proto") === "https",
       path: "/",
       maxAge: 86400 * 7,
     };
@@ -127,6 +158,13 @@ async function handle(r: NextRequest) {
       }
       if (body.action === "register" || body.action === "login") {
         const data = auth.parse(body);
+        const ip = (
+          r.headers.get("x-forwarded-for")?.split(",")[0] ||
+          r.headers.get("x-real-ip") ||
+          "local"
+        ).trim();
+        const limitKey = ip + "|" + data.email;
+        limit(limitKey);
         const [saved] = await q(
           "SELECT * FROM accounts WHERE email=?",
           data.email,
@@ -144,24 +182,29 @@ async function handle(r: NextRequest) {
             short.parse(data.name),
             data.role,
             data.email,
-            scryptSync(data.password, id, 64).toString("hex"),
+            (await scryptAsync(data.password, id, 64)).toString("hex"),
             "live",
             now,
           );
+          attempts.delete(limitKey);
           return login(id);
         }
-        if (
-          !saved ||
-          saved.role !== data.role ||
-          !timingSafeEqual(
-            scryptSync(data.password, saved.id, 64),
-            Buffer.from(saved.password, "hex"),
-          )
-        )
+        // Always run scrypt, even for unknown emails, so response timing does
+        // not reveal whether an account exists.
+        const hash = await scryptAsync(
+          data.password,
+          saved?.id ?? DUMMY_SALT,
+          64,
+        );
+        const stored = Buffer.from(saved?.password ?? "", "hex");
+        const valid =
+          stored.length === hash.length && timingSafeEqual(hash, stored);
+        if (!saved || saved.role !== data.role || !valid)
           throw new Problem(
             "Periksa email, kata sandi dan peran / Check your credentials and role",
             401,
           );
+        attempts.delete(limitKey);
         return login(saved.id);
       }
       const [row] = await q(
@@ -195,8 +238,22 @@ async function handle(r: NextRequest) {
           console.error(e);
           referenceError = true;
         }
+        // Review summaries are grouped per supplier; the catalog only shows
+        // entries for members visible in this scope.
+        const memberIds = new Set(members.map((m) => m.id));
+        const ratings = (
+          await q(
+            "SELECT supplier, COUNT(*) AS n, AVG(rating) AS avg FROM reviews GROUP BY supplier",
+          )
+        )
+          .filter((x) => memberIds.has(x.supplier))
+          .map((x) => ({
+            id: x.supplier,
+            count: Number(x.n),
+            average: Math.round(Number(x.avg) * 10) / 10,
+          }));
         return NextResponse.json(
-          { me, referenceError, demo: row.scope !== "live", members, offers },
+          { me, referenceError, demo: row.scope !== "live", members, offers, ratings },
           { headers: { "Cache-Control": "private, no-store" } },
         );
       }
@@ -220,6 +277,18 @@ async function handle(r: NextRequest) {
         )
           throw new Problem("Kata sandi salah / Incorrect password");
         await q("DELETE FROM offers WHERE buyer=? OR seller=?", me.id, me.id);
+        await q("DELETE FROM reviews WHERE buyer=? OR supplier=?", me.id, me.id);
+        await q("DELETE FROM deals WHERE buyer=? OR supplier=?", me.id, me.id);
+        await q(
+          "DELETE FROM chat_messages WHERE room IN (SELECT id FROM chat_rooms WHERE buyer=? OR supplier=?)",
+          me.id,
+          me.id,
+        );
+        await q(
+          "DELETE FROM chat_rooms WHERE buyer=? OR supplier=?",
+          me.id,
+          me.id,
+        );
         await q("DELETE FROM sessions WHERE account=?", me.id);
         await q("DELETE FROM accounts WHERE id=?", me.id);
         ok.cookies.delete("session");
@@ -256,7 +325,6 @@ async function handle(r: NextRequest) {
         );
         if (
           !buyer?.profile ||
-          buyer.profile.sector !== me.profile.sector ||
           me.updated !== body.version ||
           buyer.updated !== body.buyerVersion
         )

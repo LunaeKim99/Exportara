@@ -44,6 +44,7 @@ export const details = [
   [],
 ];
 export function questions(id: string) {
+  const index = sectors.findIndex((s) => s.id === id);
   return [
     "Periksa dokumen usaha dan pajak",
     "Konfirmasi kode HS produk",
@@ -51,7 +52,7 @@ export function questions(id: string) {
     "Hitung harga FOB",
     "Siapkan kemasan ekspor",
     "Siapkan label berbahasa Inggris",
-    ...details[sectors.findIndex((s) => s.id === id)],
+    ...(index === -1 ? [] : details[index]),
   ];
 }
 export type Role = "umkm" | "buyer";
@@ -76,12 +77,62 @@ export interface Proposal {
   feedback: string;
   created: string;
 }
+export interface ChatCounterpart {
+  id: string;
+  name: string;
+  role: Role;
+  simulated: boolean;
+}
+export interface ChatRoom {
+  id: string;
+  counterpart: ChatCounterpart;
+  updated: string;
+  unread: number;
+  last: string;
+}
+export interface ChatMessage {
+  id: string;
+  sender: string;
+  role: Role;
+  body: string;
+  created: string;
+  simulated: boolean;
+}
+export interface DealReview {
+  id: string;
+  rating: number;
+  body: string;
+  created: string;
+}
+export interface DealView {
+  id: string;
+  room: string;
+  status: "pending" | "agreed";
+  buyerAgreed: boolean;
+  supplierAgreed: boolean;
+  /** The supplier is a reference profile without an account. */
+  simulated: boolean;
+  review: DealReview | null;
+  updated: string;
+}
+export interface ReviewSummary {
+  id: string;
+  average: number;
+  count: number;
+}
+export interface ChatDetail {
+  room: ChatRoom;
+  messages: ChatMessage[];
+  deal: DealView | null;
+  serverTime: string;
+}
 export interface State {
   referenceError?: boolean;
   me: Account;
   demo: boolean;
   members: Account[];
   offers: Proposal[];
+  ratings?: ReviewSummary[];
 }
 export const destination = (role: Role) =>
   role === "buyer" ? "/buyer" : "/dashboard";
@@ -116,6 +167,34 @@ export async function request(body?: object) {
   if (!res.ok) throw Error(result.error);
   return result;
 }
+async function chatFetch<T>(body?: object, search = ""): Promise<T> {
+  const res = await fetch(
+    "/api/chat" + search,
+    body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : { cache: "no-store" },
+  );
+  const result = await res.json();
+  if (!res.ok) throw Error(result.error);
+  return result as T;
+}
+export const chatRooms = () => chatFetch<{ rooms: ChatRoom[] }>();
+export const chatRoom = (id: string) =>
+  chatFetch<ChatDetail>(undefined, "?room=" + encodeURIComponent(id));
+export const chatConsult = (counterpart: string) =>
+  chatFetch<{ room: string }>({ action: "consult", counterpart });
+export const chatSend = (room: string, body: string) =>
+  chatFetch<ChatDetail>({ action: "message", room, body });
+export const chatDeal = (room: string) =>
+  chatFetch<{ deal: DealView | null }>({ action: "deal", room });
+export const chatAgree = (room: string) =>
+  chatFetch<ChatDetail>({ action: "agree", room });
+export const chatReview = (room: string, rating: number, body: string) =>
+  chatFetch<ChatDetail>({ action: "review", room, rating, body });
 export async function demo(role: Role, sector?: string) {
   try {
     await request({ action: "demo", role, sector });
