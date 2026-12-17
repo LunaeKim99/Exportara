@@ -8,6 +8,7 @@ import "@/styles/kesiapan.css";
 import "@/styles/catalog.css";
 import "@/styles/chat.css";
 import "@/styles/redesign.css";
+import "@/styles/markets.css";
 export const metadata: Metadata = {
   title: "EXPORTARA · Kesiapan ekspor UMKM",
   description:
